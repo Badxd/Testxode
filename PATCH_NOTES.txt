@@ -1,0 +1,45 @@
+Fflike — v2 patch (level not going up / "No game sync 90s")
+
+WHAT YOUR LOG SAID
+  [MATCH #1] UDP Handshake -> 38.54.70.222:10012
+  [MATCH #1] Startup delivered
+  ...
+  [MATCH #1] Ended early without sync (No game sync 90s)
+
+Handshake + startup went out, then the match server sent nothing but keepalive
+pings for 90s. No game sync = no participation = no XP = no level up.
+Then a second StartMatch was fired 15s later while match #1 was still live,
+which throws the slot away.
+
+ROOT CAUSE (Main.py)
+1. Main.py built the UDP startup frames with its own old builder:
+     - JWT split at 660 bytes  (OB56 needs 1060)
+     - no OB56 JOIN_PREPARE_EXT frame (cmd 447 / order 1)
+     - old csoversea block + old mid prefix
+   br_engine expects the real frames ("447|447_ext" joined by '|'). The match
+   server accepted the transport handshake, then ignored the join and stayed mute.
+2. Main.py's own gateway loop re-sent StartMatch every 15s (NEW_MATCH_DELAY)
+   even while a match was live -> the live match was abandoned.
+
+WHAT IS CHANGED
+- Main.py: functional_lone_wolf() now delegates the whole account loop to
+  br_engine.functional_battle_royale(), which owns:
+    token/cache handling -> gateway -> StartMatch -> real 447/448 frames ->
+    cmd 20000 time sync + cmd 20001 position/move sync -> match end -> glory/XP
+    -> and only then the next search (no more double queue).
+- Main.py: engine switched to solo BR (TEAM_MODE=False) so it does not sit in
+  "creating team / waiting for peers"; MAX_CONCURRENT_MATCHES=1; anti-AFK fire
+  stays off (movement keeps the player alive).
+- br_engine.py untouched.
+
+EXPECTED LOG AFTER THIS
+  [MATCH FOUND] [default] <uid> (BD) -> connecting UDP...
+  [MATCH #1] UDP Handshake -> <ip:port>
+  [MATCH #1] Startup delivered
+  [MATCH #1] ... gameplay / 20001 sync ...
+  [MATCH #1] END cmd=... at Ns      (or "Finished naturally")
+Then exp/level are re-read from the server (refresh_account_profile).
+
+NOT TESTED HERE
+Only compile + static checks were done. Nothing was executed in this
+environment; the real confirmation is your own run.
