@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-JXE BR RANK GLORY — Clean Guest Account Generator
+Bad BR RANK GLORY — Clean Guest Account Generator
 - register_account: fresh requests.post (no persistent session, no IPv4 force)
 - timeouts raised (25s) to survive slow Garena responses
 - supports BD / IND (and all other regions)
@@ -67,9 +67,9 @@ class Config:
         "US": "es", "SAC": "es", "LK": "en", "VN": "vi", "BR": "pt", "NA": "es"
     }
 
-    BRAND = "JXE"
-    PASSWORD_PREFIX = "JXE"
-    NICK_PREFIX = "JXE"
+    BRAND = "Bad"
+    PASSWORD_PREFIX = "Bad"
+    NICK_PREFIX = "Bad"
 
 
 def canonical_region(region: str) -> str:
@@ -323,8 +323,8 @@ def _save_device_entry(uid_key: str, device_id: str, client_ip: str, dev_tuple: 
             pass
 
 
-def generate_random_name(prefix: str = "JXE") -> str:
-    clean_pfx = (prefix or "JXE").strip().rstrip("_")
+def generate_random_name(prefix: str = "Bad") -> str:
+    clean_pfx = (prefix or "Bad").strip().rstrip("_")
     chars = string.ascii_uppercase + string.digits
     suffix = "".join(random.choices(chars, k=5))
     return f"{clean_pfx}_{suffix}"
@@ -613,12 +613,12 @@ class GarenaClient:
             time.sleep(0.3 * (att + 1))
         return None
 
-    def major_register(self, release_v: str, access_token: str, open_id: str, name: str, game_version: str, login_url: str, lang: str = "en", prefix: str = "JXE") -> Optional[str]:
+    def major_register(self, release_v: str, access_token: str, open_id: str, name: str, game_version: str, login_url: str, lang: str = "en", prefix: str = "Bad") -> Optional[str]:
         base = login_url.rstrip("/")
         url = f"{base}/MajorRegister"
         host_hdr = base.replace("https://", "").replace("http://", "").split("/")[0] or "loginbp.ppmainecoonghj.com"
         field14 = bytes(ord(c) ^ KEYSTREAM[i % 32] for i, c in enumerate(open_id))
-        tag = (prefix or "JXE").strip().rstrip("_")
+        tag = (prefix or "Bad").strip().rstrip("_")
         candidates = [name, f"{tag}{''.join(random.choices(string.ascii_uppercase + string.digits, k=5))}", f"FF_{''.join(random.choices(string.ascii_uppercase + string.digits, k=5))}"]
         for cand in candidates:
             fields = {
@@ -811,7 +811,7 @@ class AccountGenerator:
     def create_one(
         cls,
         region: str = "BD",
-        prefix: str = "JXE",
+        prefix: str = "Bad",
         session: Optional[requests.Session] = None,
         custom_password: Optional[str] = None,
         output_filename: Optional[str] = None,
@@ -1080,7 +1080,7 @@ class AccountGenerator:
         cls,
         count: int = 4,
         region: str = "BD",
-        prefix: str = "JXE",
+        prefix: str = "Bad",
         active_mode: bool = True,
         callback=None,
     ) -> List[Dict[str, Any]]:
@@ -1093,7 +1093,7 @@ class AccountGenerator:
                     callback(msg)
 
         mode_label = "Active" if active_mode else "Non-Active"
-        _emit(f"Initializing JXE {mode_label} Guest Generation ({count} accounts, Region: {region})...")
+        _emit(f"Initializing Bad {mode_label} Guest Generation ({count} accounts, Region: {region})...")
 
         def _worker(idx: int) -> Optional[Dict[str, Any]]:
             _emit(f"[Account {idx}/{count}] Generating guest credentials ({prefix}_)...")
@@ -1119,17 +1119,17 @@ class AccountGenerator:
                 except Exception:
                     pass
 
-        _emit(f"Generated {len(results)}/{count} JXE accounts successfully.")
+        _emit(f"Generated {len(results)}/{count} Bad accounts successfully.")
         return results
 
 
 if __name__ == "__main__":
     print("=" * 60)
-    print("  JXE BR RANK GLORY — GUEST ACCOUNT GENERATOR")
+    print("  Bad BR RANK GLORY — GUEST ACCOUNT GENERATOR")
     print("=" * 60)
     def _print_cb(msg):
         print(f"[*] {msg}")
-    res = AccountGenerator.generate_batch(count=4, region="BD", prefix="JXE", callback=_print_cb)
+    res = AccountGenerator.generate_batch(count=4, region="BD", prefix="Bad", callback=_print_cb)
     print(f"\nCompleted! Generated {len(res)} accounts.")
     for r in res:
         print(f"UID: {r['uid']} | Password: {r['password']} | Name: {r['name']}")
