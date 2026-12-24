@@ -665,37 +665,6 @@ def print_info(t):
     except Exception:
         pass
 
-_LEVEL_LOGGED = {}
-
-def log_level_change(acc_id, old_lv, new_lv, nickname=None, exp=None):
-    """Level up / level change log with ID details (id, name, level, exp)."""
-    try:
-        k = str(acc_id)
-        ol = int(old_lv or 0)
-        nl = int(new_lv or 0)
-        if nl <= 0 or nl == ol:
-            return
-        nm = str(nickname or '')
-        if not nm:
-            try:
-                acc = bot_state.accounts.get(k) if hasattr(bot_state, 'accounts') else None
-                nm = str((acc or {}).get('nickname') or '')
-            except Exception:
-                nm = ''
-        if not nm:
-            nm = 'Unknown'
-        ex = f' | EXP: {exp}' if exp is not None else ''
-        if nl > ol:
-            if _LEVEL_LOGGED.get(k) == nl:
-                return
-            _LEVEL_LOGGED[k] = nl
-            print_success(f'[LEVEL UP] Lv.{ol} -> Lv.{nl}{ex} | ID: {k} | Name: {nm}')
-        else:
-            _LEVEL_LOGGED[k] = nl
-            print_info(f'[LEVEL] Lv.{ol} -> Lv.{nl}{ex} | ID: {k} | Name: {nm}')
-    except Exception:
-        pass
-
 def get_proto_field(d, key, default=None):
     if not d or not isinstance(d, dict):
         return default
@@ -1514,18 +1483,18 @@ _BRR_14_3 = '7e585b531407064e5c060f5c545605510454060e0f565a0855000f5700035a53050
 _BRR_14_7 = '1c07444b420505050507161c627f716373697b5f547150535453'
 _BRR_14_11 = 'bbSQ68RnTqvPAtV2KyoVlUpGpMXJXdsTiFVIfJ+7BSOgmZQUjUvIfl0abSNF8A1HaobXTtLCKIlke271rUesYIqWs6tBxcqptWSENyp+OpIiHEebgPPkp8mJfTKx7/xyTOd5+r5nUtDiWOsvk4x70kFRzYYsXslFyxgcs7i+Gd8pistEh4oIKBhK/pqObAPonP2MRfykXVlwr2aqYNWaiKvwg160yg5QMrxBhKPEktDUEREOLOOqTn7BgyPCchOSmO3O8665pTjHzZx4wKV+Hz7KcuPNqZMWBrsFwcw8/eACZfvSWDZKhXivvchspGQatFjdQV83z+czsP+ALOPx2Rvf1Yw1LAp5PgOw2clCOQ9hOxyyv8mq4RDK1cJDGOT/L8xrv08eZpExjA7g5P6uf0B8To3U8sKTKHevbdoRAC/lUfWL9PaS6jLp9cN9VLgpe1/xpLkc8dw9X4PpGswKOeeuR2Vm8oX15lhOWj3oLMfzgXssimHxrAQrRG/nHre5Nn4cXhnA/MAG3SrDErspw+lquHeq4ZGjUpxo+fjKk2SymcYgAO2RW0IsyV9b9vJ5j771OZd2PJs05ThGtVgFA/hWg/tAmYv5S0y4y52b1AOiaqtkmp6HNjguqYIaE90v5uOmlBOBeMwMD/Lb3mRs9vQRTZNxN3nsQ/2FZwMbt52n3pUNmSvfLyacmJ1nZy2LDTIXAbRXgk561x4='
 
-def bad_br_create_team(key, iv, game_version='1.135.3', region='BD'):
+def jxe_br_create_team(key, iv, game_version='1.135.3', region='BD'):
     reg = str(region or 'BD').upper()
     fields = {1: 1, 2: {2: bytes.fromhex('01'), 3: 1, 4: 3, 5: 'en', 8: [{1: 'IDC2', 3: reg}, {1: 'IDC3', 3: reg}, {1: 'IDC1', 3: reg}], 9: 2, 10: bytes.fromhex('01090a0b1219202729'), 11: 1, 13: 1, 14: {1: _BRR_14_1, 2: 181, 3: bytes.fromhex(_BRR_14_3), 4: 'vYY]', 6: 12, 7: bytes.fromhex(_BRR_14_7), 8: str(game_version or '1.135.2'), 9: 6, 10: 1, 11: b'\x03' + _BRR_14_11.encode()}, 19: 329, 21: bytes.fromhex('374f521955'), 24: OB56_MAP_RESOURCES}}
-    return bad_br_create_packet(bad_br_create_proto(fields).hex(), _bad_br_prefix(reg), key, iv)
+    return jxe_br_create_packet(jxe_br_create_proto(fields).hex(), _jxe_br_prefix(reg), key, iv)
 
-def bad_br_create_proto(fields):
+def jxe_br_create_proto(fields):
     return create_proto(fields)
 
-def bad_br_create_packet(hex_data, prefix, key, iv):
+def jxe_br_create_packet(hex_data, prefix, key, iv):
     return create_packet(hex_data, prefix, key, iv)
 
-def _bad_br_prefix(region='BD'):
+def _jxe_br_prefix(region='BD'):
     reg = str(region).upper() if region else 'BD'
     if reg == 'IND':
         return '0514'
@@ -1533,25 +1502,25 @@ def _bad_br_prefix(region='BD'):
         return '0519'
     return '0515'
 
-def bad_br_join_match(account_id, group_id, key, iv, region='BD', game_version='1.135.3'):
+def jxe_br_join_match(account_id, group_id, key, iv, region='BD', game_version='1.135.3'):
     reg = str(region or 'BD').upper()
     fields = {1: 4, 2: {1: int(account_id), 3: int(account_id), 4: bytes.fromhex('0107090a0b120f19202729'), 8: 1, 9: {1: '08FBA33B0522052002041B0222220007000C00010004000547E265AE1080779546762514110104076fa2e8770e748c3f6a68ed75000000ff08080500cacfa16d', 2: 235, 3: {14: 80, 11: 86}, 4: '{Y\\R', 6: 13, 7: {2: 4}, 8: str(game_version), 9: 2, 10: 1, 11: '0362625351'}, 10: str(group_id), 11: {1: 'IDC1', 2: 107, 3: reg}, 13: 'en', 16: '374f5219', 20: {1: 21}, 23: 'a_6534489873065906362', 24: 'https://dl-sg-production.freefiremobile.com/', 27: {1: 2, 2: 4}}}
-    return bad_br_create_packet(bad_br_create_proto(fields).hex(), _bad_br_prefix(reg), key, iv)
+    return jxe_br_create_packet(jxe_br_create_proto(fields).hex(), _jxe_br_prefix(reg), key, iv)
 
-def bad_br_start_match(account_id, key, iv, region='BD'):
+def jxe_br_start_match(account_id, key, iv, region='BD'):
     reg = str(region or 'BD').upper()
     fields = {1: 9, 2: {1: int(account_id), 7: {1: 'IDC1', 2: 410, 3: reg}}}
-    return bad_br_create_packet(bad_br_create_proto(fields).hex(), _bad_br_prefix(reg), key, iv)
+    return jxe_br_create_packet(jxe_br_create_proto(fields).hex(), _jxe_br_prefix(reg), key, iv)
 
-def bad_br_get_team(account_id, key, iv):
-    return bad_br_create_packet(bad_br_create_proto({1: 72, 2: {1: int(account_id)}}).hex(), '0515', key, iv)
-KaWsAr_create_team = bad_br_create_team
-KaWsAr_create_proto = bad_br_create_proto
-KaWsAr_create_packet = bad_br_create_packet
-_KaWsAr_br_prefix = _bad_br_prefix
-KaWsAr_join_match = bad_br_join_match
-KaWsAr_start_match = bad_br_start_match
-KaWsAr_get_team = bad_br_get_team
+def jxe_br_get_team(account_id, key, iv):
+    return jxe_br_create_packet(jxe_br_create_proto({1: 72, 2: {1: int(account_id)}}).hex(), '0515', key, iv)
+KaWsAr_create_team = jxe_br_create_team
+KaWsAr_create_proto = jxe_br_create_proto
+KaWsAr_create_packet = jxe_br_create_packet
+_KaWsAr_br_prefix = _jxe_br_prefix
+KaWsAr_join_match = jxe_br_join_match
+KaWsAr_start_match = jxe_br_start_match
+KaWsAr_get_team = jxe_br_get_team
 _REAL_CLIENT_PROFILE = {8: 'Android OS 14 / API-34 (UP1A.231005.007/E135FXXSEEZE2)', 9: 'Handheld', 12: 1672, 13: 750, 14: '338', 15: 'ARMv7 VFPv3 NEON | 2002 | 8', 16: 3702, 17: 'Mali-G52', 18: 'OpenGL ES 3.2 v1.r38p1-01bet0-mbs2v41_0.6d20ec041e51b2f2d25dfc265586ebe8', 24: 'Handheld', 25: 'samsung SM-E135F', 57: '7428b253defc164018c604a1ebbfebdf', 60: 52037, 61: 5355, 62: 3723, 63: 3, 64: 5483, 65: 52037, 66: 5483, 67: 52037, 74: '/data/app/~~yACsV8QOk9OexgajWQP30A==/com.dts.freefireth-Bi_wPVrrhYM2nYncc29q7Q==/lib/arm', 77: '7428b253defc164018c604a1ebbfebdf|/data/app/~~yACsV8QOk9OexgajWQP30A==/com.dts.freefireth-Bi_wPVrrhYM2nYncc29q7Q==/base.apk', 90: 'Khulna', 91: 'D', 94: 'KqsHT3Yeqo3RLRl8efNiL3aL/1SHwlSrtK0DwNAqdkNBQz70TeVy+icaIwuR3UK4b65Uf3IG5xBFEv0uu+jQZI+rOYCmNCsXjJT4QcZaYgoaaUGG', 96: '{"cur_rate":null,"support_etc2":false}', 104: 53792, 105: 1, 106: 'https://dl-bs.ggpolarbear.com/live/ABHotUpdates/|https://core-bs.ggpolarbear.com/live/ABHotUpdates/|6b2078db9d22dd98f8e9386a39af8462', 107: DEFAULT_VERCFG_SIGN}
 
 def _pb_encode_ordered(fields: Dict[int, Any]) -> bytes:
@@ -5101,7 +5070,6 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                         try:
                             lv = int(fresh.get('level', current_level) or current_level)
                             if lv != current_level:
-                                log_level_change(uid_str, current_level, lv, fresh.get('nickname'))
                                 current_level = lv
                         except Exception:
                             pass
@@ -5119,7 +5087,17 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                     if uid_str in bot_state.accounts:
                         ll = int(bot_state.accounts[uid_str].get('level', current_level) or current_level)
                         if ll != current_level:
-                            log_level_change(uid_str, current_level, ll, bot_state.accounts[uid_str].get('nickname'))
+                            _lv_acc = bot_state.accounts[uid_str]
+                            _lv_name = str(_lv_acc.get('nickname') or _lv_acc.get('name') or 'Unknown')
+                            _lv_exp = _lv_acc.get('exp', 0)
+                            if ll > current_level:
+                                print_success(f'[LEVEL UP] Lv.{current_level} -> Lv.{ll} | EXP: {_lv_exp} | ID: {uid_str} | Name: {_lv_name}')
+                                try:
+                                    bot_state.log(f'[LEVEL UP] Lv.{current_level} -> Lv.{ll} | EXP: {_lv_exp} | ID: {uid_str} | Name: {_lv_name}', 'success')
+                                except Exception:
+                                    pass
+                            else:
+                                print_info(f'[LEVEL] {uid_str}: {current_level} -> {ll}')
                             current_level = ll
                 except Exception:
                     pass
@@ -5780,12 +5758,6 @@ async def refresh_account_profile(ad_or_uid):
                 old_ex = int(bot_state.accounts[acc_id].get('exp', 0) or 0)
         except Exception:
             pass
-        if old_lv <= 0:
-            try:
-                old_lv = int(ad.get('level') or 0)
-                old_ex = int(ad.get('exp') or 0)
-            except Exception:
-                pass
         try:
             bot_state.update_exp(acc_id, exp, level)
         except Exception:
@@ -5794,8 +5766,6 @@ async def refresh_account_profile(ad_or_uid):
             bot_state.accounts[acc_id]['likes'] = likes
         if nick and acc_id in bot_state.accounts:
             bot_state.accounts[acc_id]['nickname'] = nick
-        if old_lv and level and int(level) > int(old_lv):
-            log_level_change(acc_id, old_lv, level, nick or None, exp)
         _update_cache_profile(ad, level, exp)
         ad['level'] = level
         ad['exp'] = exp

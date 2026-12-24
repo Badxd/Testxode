@@ -1,0 +1,2 @@
+# US / BR / SAC / NA region accounts — one per line:  uid:password
+# lines starting with # are ignored

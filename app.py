@@ -74,6 +74,7 @@ import reqClan_pb2
 import infoClan_pb2
 from message_ids import MESSAGE_ID_TO_NAME
 from guest_generator import AccountGenerator, build_login_and_data_payloads, REGIONAL_IPS, canonical_region, registration_lang
+import autolike_web
 
 # ==================== CONFIGURATION ====================
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -312,7 +313,6 @@ class BotState:
         key = self._resolve_uid(uid)
         if key in self.accounts:
             a = self.accounts[key]
-            prev_lv = int(a.get("level") or 0)
             old = a.get("current_exp", 0)
             if exp > old:
                 diff = exp - old
@@ -321,13 +321,19 @@ class BotState:
             a["current_exp"] = exp
             a["exp"] = exp
             if level:
+                old_lv = int(a.get("level") or 0)
                 a["level"] = level
+                if old_lv and int(level) > old_lv:
+                    acc_id = str(a.get("uid") or a.get("account_id") or uid)
+                    name = str(a.get("nickname") or a.get("name") or "Unknown")
+                    msg = (f"[LEVEL UP] Lv.{old_lv} -> Lv.{int(level)} | EXP: {exp} | "
+                           f"ID: {acc_id} | Name: {name}")
+                    try:
+                        self.log(msg, "success")
+                    except Exception:
+                        pass
+                    print_success(msg)
             a["updated_at"] = time.time()
-            try:
-                if level and prev_lv > 0 and int(level) > prev_lv:
-                    br_engine.log_level_change(key, prev_lv, level, a.get("nickname"), exp)
-            except Exception:
-                pass
 
     def increment_match(self, uid):
         self.total_matches += 1
@@ -524,6 +530,14 @@ def load_notices() -> list:
 def save_notices(notices: list):
     with open(NOTICES_FILE, "w", encoding="utf-8") as f:
         json.dump(notices, f, indent=2)
+
+
+def create_site_notice(title: str, message: str) -> dict:
+    notices = load_notices()
+    item = {"id": secrets.token_hex(6), "title": str(title or "Notice"), "message": str(message or ""), "active": True, "created": time.time()}
+    notices.append(item)
+    save_notices(notices)
+    return item
 
 
 def _hash_password(pw: str) -> str:
@@ -2272,6 +2286,13 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
             bot_state.create_meta["active"] = False
             return []
 
+        try:
+            _pool_res = autolike_web.add_created_accounts(region, accounts, source="bad_glory")
+            if _pool_res.get("added"):
+                _prog(f"[POOL] {_pool_res.get('added')} new account(s) added to the website Accounts / Auto-Like pool ({region})")
+        except Exception:
+            pass
+
         bot_state.create_meta["done"] = len(accounts)
         bot_state.create_meta["step"] = 3
         bot_state.create_meta["stage_text"] = f"Preparing group for clan {clan_id}..."
@@ -3880,6 +3901,16 @@ async def api_admin_history(request):
 def create_web_app() -> aiohttp.web.Application:
     app = aiohttp.web.Application()
 
+    autolike_web.setup(
+        current_user=_current_user,
+        load_teams=load_all_team_files,
+        bot_state=bot_state,
+        create_notice=create_site_notice,
+        load_users=load_users,
+        save_users=save_users,
+    )
+    autolike_web.add_routes(app)
+
     # Route mappings
     app.router.add_get("/", serve_login)
     app.router.add_get("/login", serve_login)
@@ -3954,6 +3985,13 @@ async def main():
     print_colored("========================================================", Colors.MAGENTA)
 
     app = create_web_app()
+    autolike_web.start_scheduler()
+    try:
+        _sync = autolike_web.sync_teams_to_pool()
+        if _sync.get("added"):
+            print_info(f"AutoLike pool synced: +{_sync.get('added')} account(s) from saved squads")
+    except Exception:
+        pass
     runner = aiohttp.web.AppRunner(app)
     await runner.setup()
     site = aiohttp.web.TCPSite(runner, WEB_HOST, WEB_PORT)
