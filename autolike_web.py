@@ -54,6 +54,47 @@ def setup(**ctx: Any) -> None:
     _CTX.update(ctx)
 
 
+def _push_live(kind: str, data: Dict[str, Any]) -> None:
+    fn = _CTX.get("push_live")
+    if fn:
+        try:
+            fn(kind, data)
+        except Exception:
+            pass
+
+
+def pool_regions() -> List[Dict[str, Any]]:
+    """Only the regions that actually have accounts loaded are returned."""
+    out: List[Dict[str, Any]] = []
+    st = getattr(like_engine, "STATE", None)
+    tokens = set()
+    failed = set()
+    if st is not None:
+        try:
+            with st.lock:
+                tokens = set(st.tokens.keys())
+                failed = set(st.failed.keys())
+        except Exception:
+            pass
+    for fam in ("BD", "IND", "US"):
+        try:
+            accs = account_store.list_accounts(fam)
+        except Exception:
+            accs = []
+        if not accs:
+            continue
+        uids = [str(a.get("uid")) for a in accs]
+        ready = sum(1 for u in uids if u not in failed)
+        out.append({
+            "region": fam,
+            "accounts": len(accs),
+            "ready": ready,
+            "tokens": sum(1 for u in uids if u in tokens),
+            "online": True,
+        })
+    return out
+
+
 def _current_user(request):
     fn = _CTX.get("current_user")
     return fn(request) if fn else None
@@ -316,6 +357,7 @@ async def api_like_stats(request):
         "engine": eng,
         "my": {"total_likes": int(stat.get("count") or 0), "days": int(stat.get("days") or 0), "entries": len(entries)},
         "daily_time": str((data.get("settings") or {}).get("daily_like_time") or config.DAILY_LIKE_TIME),
+        "regions": pool_regions(),
     })
 
 
@@ -351,6 +393,8 @@ async def api_like_send(request):
     owner = str(s.get("username") or "")
     _record_like_stats(owner, uid, result)
     _remember(_like_log_entry(result, "manual", owner, uid, region))
+    _push_live("like", {"uid": uid, "region": region, "ok": int(result.get("status") or 0) == 1,
+                        "given": int(result.get("LikesGivenByAPI") or 0), "nickname": str(result.get("PlayerNickname") or "")})
     return _j({"ok": int(result.get("status") or 0) == 1, "region": region, "result": result})
 
 

@@ -687,6 +687,188 @@ button.dtl-btn.accent{background:rgba(226,192,109,.12)!important;border-color:rg
   .guild-card,.card,.clan-hero,.clan-map-wrap,.glory-chart-card{contain:layout style}
   *{transition-duration:.1s!important}
 }
+
+/* ================================================================
+   V7 · EMBER THEME (matches the DIGINE site: #09090b + #ff6a1a)
+   ================================================================ */
+:root{
+  --bg:#09090b; --bg-2:#0c0c0f; --surface:#111114; --surface-2:#18181b; --surface-3:#27272a;
+  --line:rgba(255,255,255,.07); --line2:rgba(255,255,255,.13);
+  --gold:#ff6a1a; --gold2:#ffb224; --green:#34d399; --red:#f87171;
+  --text:#fafafa; --dim:#a1a1aa; --muted:#71717a;
+  --ember:#ff6a1a; --ember2:#ffb224; --ember3:#ff3d2e;
+  --card:#111114;
+}
+html,body{
+  background-color:#09090b!important;
+  background-image:radial-gradient(1000px 500px at 50% -260px,rgba(255,106,26,.12),transparent 70%),
+                   radial-gradient(700px 420px at 92% 100%,rgba(255,178,36,.05),transparent 70%)!important;
+  background-attachment:fixed!important;
+  color:#fafafa!important;
+}
+body{font-family:Geist,Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+
+/* --- top bar --- */
+html body .topbar{
+  background:rgba(9,9,11,.88)!important;
+  border-bottom:1px solid rgba(255,255,255,.07)!important;
+  box-shadow:0 10px 30px -20px rgba(0,0,0,.9)!important;
+}
+html body .tb-logo, html body .tb-avatar{
+  background:linear-gradient(140deg,#ffb224,#ff6a1a 55%,#ff3d2e)!important;
+  color:#1c0800!important;
+  border:1px solid rgba(255,178,36,.45)!important;
+  box-shadow:0 8px 22px -8px rgba(255,106,26,.7)!important;
+}
+html body .tb-brand, html body .tb-brand span{color:#fafafa!important}
+html body .tb-pill{
+  background:#18181b!important;border:1px solid rgba(255,255,255,.1)!important;color:#e4e4e7!important;
+}
+html body .tb-pill i{color:#ff8a3d!important}
+html body .pro-badge{background:rgba(255,106,26,.12)!important;border-color:rgba(255,106,26,.4)!important;color:#ffb224!important}
+
+/* --- cards & surfaces --- */
+html body .card,
+html body .guild-card,
+html body .clan-hero,
+html body .clan-map-wrap,
+html body .glory-chart-card,
+html body .squad-bot,
+html body .tx-row,
+html body .buy-banner,
+html body .modal-box,
+html body .notice-modal,
+html body .launch-modal-box,
+html body .jxe-pop-card,
+html body .dtl-bot,
+html body .gc-bot-tile,
+html body .empty-groups,
+html body .squad-toolbar{
+  background:linear-gradient(180deg,#131316,#0e0e11)!important;
+  border:1px solid rgba(255,255,255,.07)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 14px 34px -22px rgba(0,0,0,.85)!important;
+}
+html body .guild-card:hover, html body .card:hover{border-color:rgba(255,106,26,.28)!important}
+html body .card-title, html body .gc-name, html body .ch-title{color:#fafafa!important}
+html body .card-ic, html body .bb-ic, html body .tx-ic.in, html body .tx-ic.out{
+  background:rgba(255,106,26,.12)!important;color:#ff8a3d!important;
+}
+html body .buy-banner{background:linear-gradient(135deg,rgba(255,106,26,.12),rgba(255,61,46,.05))!important;border-color:rgba(255,106,26,.28)!important}
+html body .bb-sub b, html body .cost-line .r, html body .lf-cost, html body .gc-stat .v{color:#ffb224!important}
+html body .notice{background:rgba(255,106,26,.08)!important;border-color:rgba(255,106,26,.25)!important;color:#ffc78a!important}
+
+/* --- buttons --- */
+html body .launch-btn,
+html body .notice-btn,
+html body .lm-foot-btn,
+html body .jxe-pop-btn{
+  background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 60%),linear-gradient(120deg,#ffb224,#ff6a1a 55%,#ff3d2e)!important;
+  color:#1c0800!important;border:0!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 10px 24px -12px rgba(255,106,26,.9)!important;
+  font-weight:800!important;
+}
+html body .launch-btn:hover{filter:saturate(1.08)}
+html body .launch-btn.insufficient{background:#1c1c20!important;color:#71717a!important;box-shadow:none!important}
+html body .btn-act, html body .btn-restart, html body .btn-stop, html body .btn-details,
+html body .btn-delete, html body .btn-squad, html body .sq-chip, html body .sq-mini-btn,
+html body .ref, html body .squad-copy, html body .squad-download-btn, html body .ch-sync-btn{
+  background:#18181b!important;color:#e4e4e7!important;border:1px solid rgba(255,255,255,.12)!important;
+  box-shadow:none!important;
+}
+html body .btn-restart{color:#ffb224!important;border-color:rgba(255,178,36,.35)!important}
+html body .btn-delete{color:#f87171!important;border-color:rgba(248,113,113,.35)!important}
+html body .btn-squad, html body .ch-sync-btn{color:#ff8a3d!important;border-color:rgba(255,106,26,.35)!important}
+html body .sq-chip.active{background:rgba(255,106,26,.16)!important;border-color:rgba(255,106,26,.5)!important;color:#ffb224!important}
+html body .btn-details{background:#27272a!important;color:#fafafa!important}
+
+/* --- nav --- */
+html body .nav{
+  background:rgba(9,9,11,.95)!important;
+  border-top:1px solid rgba(255,255,255,.07)!important;
+  box-shadow:0 -10px 30px -10px rgba(0,0,0,.8)!important;
+}
+html body .nav-btn{color:#71717a!important}
+html body .nav-btn.active{color:#ff8a3d!important;background:rgba(255,106,26,.1)!important}
+html body .nav-btn.active i{filter:drop-shadow(0 0 8px rgba(255,106,26,.7))!important}
+
+/* --- forms --- */
+html body .field input, html body .field select, html body .sq-search, html body .textarea{
+  background:#0c0c0f!important;border:1px solid rgba(255,255,255,.13)!important;color:#fafafa!important;
+  border-radius:12px!important;
+}
+html body .field input:focus, html body .field select:focus{
+  border-color:rgba(255,106,26,.7)!important;box-shadow:0 0 0 4px rgba(255,106,26,.12)!important;
+}
+html body .field label{color:#a1a1aa!important}
+
+/* --- modals / popups / toasts --- */
+html body .modal-bg, html body .notice-modal-bg, html body .jxe-pop-bg, html body .premium-load{
+  background:rgba(3,3,5,.86)!important;
+}
+html body .modal-head, html body .modal-close{color:#fafafa!important}
+html body .toast{background:#18181b!important;border-color:rgba(255,255,255,.14)!important;color:#fafafa!important}
+html body .toast.success{border-color:rgba(52,211,153,.45)!important;color:#34d399!important}
+html body .toast.error{border-color:rgba(248,113,113,.45)!important;color:#f87171!important}
+html body .toast.info{border-color:rgba(255,106,26,.45)!important;color:#ffb224!important}
+html body .avatar-menu{background:#131316!important;border-color:rgba(255,255,255,.1)!important}
+html body .avatar-menu button:hover{background:#1d1d21!important;color:#ff8a3d!important}
+
+html body .gc-bar-actions{grid-template-columns:repeat(5,1fr) 36px!important}
+html body button.gc-pill-btn.gold{background:rgba(255,106,26,.12)!important;border-color:rgba(255,106,26,.32)!important;color:#ffb224!important}
+html body button.gc-pill-btn.gold:hover{background:rgba(255,106,26,.22)!important;border-color:rgba(255,106,26,.55)!important}
+
+/* --- live feed --- */
+.live-card{margin-bottom:15px}
+.live-head-r{display:flex;align-items:center;gap:8px;margin-left:auto}
+.live-dot{display:inline-flex;align-items:center;gap:6px;font:800 10px/1 "Geist Mono",monospace;letter-spacing:.08em;color:#34d399;background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.3);padding:4px 9px;border-radius:999px}
+.live-dot i{width:6px;height:6px;border-radius:50%;background:#34d399;box-shadow:0 0 8px #34d399;animation:livePulse 1.5s infinite}
+@keyframes livePulse{0%,100%{opacity:1}50%{opacity:.35}}
+.live-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.live-tile{background:#0c0c0f;border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:12px;min-width:0}
+.live-tile .lt-h{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#a1a1aa;margin-bottom:9px}
+.live-tile .lt-h i{color:#ff8a3d;font-size:12px}
+.live-tile .lt-list{display:flex;flex-direction:column;gap:6px;max-height:150px;overflow:auto}
+.lt-row{display:flex;align-items:center;gap:7px;font-size:11px;color:#e4e4e7;line-height:1.35;min-width:0}
+.lt-row b{color:#ffb224;font-weight:700}
+.lt-row .lt-meta{color:#71717a;font:600 10px/1.2 "Geist Mono",monospace;margin-left:auto;flex-shrink:0}
+.lt-empty{font-size:11px;color:#52525b}
+.lt-row .lt-tag{padding:1px 6px;border-radius:6px;font:800 9px/1.6 "Geist Mono",monospace;background:rgba(255,106,26,.14);color:#ffb224;flex-shrink:0}
+
+/* --- like servers online --- */
+.region-list{display:flex;flex-wrap:wrap;gap:8px}
+.region-chip{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border-radius:12px;background:#0c0c0f;border:1px solid rgba(255,255,255,.1);font-size:12px;font-weight:700;color:#e4e4e7}
+.region-chip .rc-dot{width:7px;height:7px;border-radius:50%;background:#34d399;box-shadow:0 0 8px rgba(52,211,153,.7)}
+.region-chip .rc-n{color:#ffb224;font:700 11px/1 "Geist Mono",monospace}
+.region-chip.off{opacity:.45}
+.region-chip.off .rc-dot{background:#52525b;box-shadow:none}
+
+/* --- solo level up --- */
+.solo-hint{font-size:11.5px;color:#71717a;line-height:1.55;margin:-4px 0 12px}
+.solo-accts{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px;max-height:130px;overflow:auto}
+.solo-acct{padding:6px 10px;border-radius:10px;background:#0c0c0f;border:1px solid rgba(255,255,255,.1);font-size:11px;font-weight:700;color:#a1a1aa;cursor:pointer}
+.solo-acct.on{border-color:rgba(255,106,26,.55);background:rgba(255,106,26,.12);color:#ffb224}
+
+/* --- mobile --- */
+@media(max-width:600px){
+  .shell{width:100%;max-width:100%;padding:12px 12px 96px!important}
+  html body .topbar{padding:10px 12px!important;flex-wrap:nowrap;gap:8px}
+  html body .card{padding:15px!important;border-radius:18px!important;margin-bottom:12px}
+  html body .form-grid-3{grid-template-columns:1fr!important;gap:10px!important}
+  html body .row-2{grid-template-columns:1fr!important;gap:10px!important}
+  html body .gc-stats, html body .gc-buttons{grid-template-columns:1fr 1fr!important}
+  .live-grid{grid-template-columns:1fr!important}
+  html body .nav{padding:6px 4px max(6px,env(safe-area-inset-bottom))!important}
+  html body .nav-btn{font-size:9px!important;padding:6px 2px!important}
+  html body .nav-btn i{font-size:16px!important}
+  html body .tb-brand{font-size:14px!important}
+  html body .launch-steps{display:none!important}
+  html body .groups-head{flex-wrap:wrap;gap:8px}
+  html body .gh-r{width:100%;justify-content:space-between}
+  html body .squad-toolbar{flex-direction:column;align-items:stretch!important}
+  html body .sq-tools{flex-wrap:wrap}
+  html body .sq-search{width:100%!important}
+}
+
 </style>
 </head>
 <body>
@@ -723,6 +905,32 @@ button.dtl-btn.accent{background:rgba(226,192,109,.12)!important;border-color:rg
                 </div>
             </div>
             <i class="fa-solid fa-chevron-down bb-arrow"></i>
+        </div>
+
+        <div class="card live-card" id="live-card">
+            <div class="card-head">
+                <div class="card-ic"><i class="fa-solid fa-tower-broadcast"></i></div>
+                <div class="card-title">Live Activity</div>
+                <div class="live-head-r"><span class="live-dot"><i></i>LIVE</span></div>
+            </div>
+            <div class="live-grid">
+                <div class="live-tile">
+                    <div class="lt-h"><i class="fa-solid fa-arrow-trend-up"></i> Live Level Up</div>
+                    <div class="lt-list" id="live-levelup"><div class="lt-empty">Waiting for level up...</div></div>
+                </div>
+                <div class="live-tile">
+                    <div class="lt-h"><i class="fa-solid fa-trophy"></i> Live Glory</div>
+                    <div class="lt-list" id="live-glory"><div class="lt-empty">Waiting for glory...</div></div>
+                </div>
+                <div class="live-tile">
+                    <div class="lt-h"><i class="fa-solid fa-heart"></i> Live Like Send</div>
+                    <div class="lt-list" id="live-like"><div class="lt-empty">No likes sent yet</div></div>
+                </div>
+                <div class="live-tile">
+                    <div class="lt-h"><i class="fa-solid fa-user-plus"></i> Live Guest Accounts</div>
+                    <div class="lt-list" id="live-guest"><div class="lt-empty">No guest accounts yet</div></div>
+                </div>
+            </div>
         </div>
 
         <div class="card">
@@ -762,6 +970,42 @@ button.dtl-btn.accent{background:rgba(226,192,109,.12)!important;border-color:rg
             <button class="launch-btn" id="launch-btn" onclick="launchGroup()">
                 <i class="fa-solid fa-bolt"></i><span id="launch-text">Insufficient Credits</span>
             </button>
+        </div>
+
+        <div class="card" id="solo-card">
+            <div class="card-head">
+                <div class="card-ic"><i class="fa-solid fa-user-astronaut"></i></div>
+                <div class="card-title">Solo Level Up · All Servers</div>
+            </div>
+            <div class="solo-hint">Each ID levels up on its own (single BR match, no squad). Pick any server — BD, IND, ID, ME, PK, VN, TH, BR, US, NA and more.</div>
+            <div class="form-grid-3">
+                <div class="field"><label><i class="fa-solid fa-earth-asia"></i>Server</label>
+                    <select id="solo-region" onchange="loadSoloAccounts()">
+                        <option value="BD">BD - Bangladesh</option>
+                        <option value="IND">IND - India</option>
+                        <option value="ID">ID - Indonesia</option>
+                        <option value="ME">ME - Middle East</option>
+                        <option value="PK">PK - Pakistan</option>
+                        <option value="VN">VN - Vietnam</option>
+                        <option value="TH">TH - Thailand</option>
+                        <option value="BR">BR - Brazil</option>
+                        <option value="US">US - United States</option>
+                        <option value="SAC">SAC - South America</option>
+                        <option value="NA">NA - North America</option>
+                        <option value="RU">RU - Russia</option>
+                        <option value="SG">SG - Singapore</option>
+                        <option value="LK">LK - Sri Lanka</option>
+                        <option value="TW">TW - Taiwan</option>
+                        <option value="EU">EU - Europe</option>
+                    </select></div>
+                <div class="field"><label><i class="fa-solid fa-id-badge"></i>Accounts</label>
+                    <select id="solo-pick"><option value="">All accounts on this server</option></select></div>
+            </div>
+            <div class="solo-accts" id="solo-accts"></div>
+            <button class="launch-btn" id="solo-btn" onclick="startSolo()">
+                <i class="fa-solid fa-bolt"></i> Start Solo Level Up
+            </button>
+            <div id="solo-out" class="msg" style="margin-top:10px;white-space:pre-wrap"></div>
         </div>
 
         <div class="card">
@@ -821,6 +1065,11 @@ button.dtl-btn.accent{background:rgba(226,192,109,.12)!important;border-color:rg
     <!-- AUTO LIKE -->
     <div class="tab-page" id="page-like">
         <div class="card">
+            <div class="card-head"><div class="card-ic"><i class="fa-solid fa-server"></i></div><div class="card-title">Like Servers Online</div></div>
+            <div class="region-list" id="lk-regions"><div class="lt-empty">Loading servers...</div></div>
+            <div class="tx-time" style="margin-top:10px">Only servers that have active guest accounts are shown.</div>
+        </div>
+        <div class="card">
             <div class="card-head"><div class="card-ic"><i class="fa-solid fa-heart"></i></div><div class="card-title">Auto Like</div></div>
             <div class="tx-row">
                 <div class="tx-ic in"><i class="fa-solid fa-heart"></i></div>
@@ -871,6 +1120,7 @@ button.dtl-btn.accent{background:rgba(226,192,109,.12)!important;border-color:rg
                 <button class="squad-copy" type="button" onclick="loadAllAccounts()" aria-label="Refresh"><i class="fa-solid fa-rotate"></i></button></div>
             <div class="tx-time" style="margin-bottom:10px">Every guest account created by the squad builder and the Auto-Like pool.</div>
             <div class="field" style="margin-bottom:10px"><label>Search</label><input id="acc-search" type="text" placeholder="UID / nickname / region" oninput="renderAllAccounts()"></div>
+            <div class="region-list" id="acc-regions" style="margin-bottom:10px"></div>
             <div id="all-accounts-list"><div class="empty-groups"><div class="box"><i class="fa-solid fa-address-book"></i></div><div class="t1">Loading accounts...</div></div></div>
         </div>
     </div>
@@ -1039,6 +1289,7 @@ async function loadLikeTab(){
             document.getElementById("lk-days").innerText = my.days || 0;
             document.getElementById("lk-count").innerText = my.entries || 0;
             document.getElementById("lk-time").innerText = sd.daily_time || "05:00";
+            renderLikeRegions(sd.regions || []);
         }
         if(md.ok){
             const box = document.getElementById("lk-auto-list");
@@ -1135,6 +1386,13 @@ function renderAllAccounts(){
     const q = (document.getElementById("acc-search")?.value || "").trim().toLowerCase();
     let rows = _allAccounts || [];
     if(q){ rows = rows.filter(a => `${a.uid} ${a.nickname||""} ${a.region||""} ${a.clan_id||""} ${a.source||""}`.toLowerCase().includes(q)); }
+    const regBox = document.getElementById("acc-regions");
+    if(regBox){
+        const regs = {};
+        (_allAccounts || []).forEach(a => { const rg = (a.region || "BD").toUpperCase(); regs[rg] = (regs[rg] || 0) + 1; });
+        const keys = Object.keys(regs).sort();
+        regBox.innerHTML = keys.length ? keys.map(k => `<span class="region-chip"><i class="rc-dot"></i>${esc(k)} <span class="rc-n">${regs[k]}</span></span>`).join("") : "";
+    }
     if(!rows.length){ box.innerHTML = '<div class="empty-groups"><div class="t1">No accounts found</div></div>'; return; }
     box.innerHTML = `<div class="tx-time" style="margin-bottom:8px">${rows.length} account(s)</div>` + rows.map(a => `
         <div class="squad-bot profile-row">
@@ -1149,6 +1407,104 @@ function renderAllAccounts(){
             <div class="squad-bot-row"><div class="k">UID</div><div class="v">${esc(a.uid)}</div><button class="squad-copy" type="button" data-copy="${escAttr(a.uid)}" data-label="UID" onclick="copySquadValue(this)"><i class="fa-regular fa-copy"></i></button></div>
             <div class="squad-bot-row"><div class="k">Password</div><div class="v">${esc(a.password || "—")}</div><button class="squad-copy" type="button" data-copy="${escAttr(a.password || "")}" data-label="Password" onclick="copySquadValue(this)"><i class="fa-regular fa-copy"></i></button></div>
         </div>`).join("");
+}
+
+/* ===================== V7: live feed / solo level up / like regions ===================== */
+function _ago(ts){
+    const d = Math.max(0, Math.floor(Date.now()/1000 - (ts||0)));
+    if(d < 60) return d + "s";
+    if(d < 3600) return Math.floor(d/60) + "m";
+    return Math.floor(d/3600) + "h";
+}
+function _liveRow(html){ return `<div class="lt-row">${html}</div>`; }
+async function loadLiveFeed(){
+    try{
+        const r = await fetch("/api/live/feed");
+        const d = await r.json();
+        if(!d.ok) return;
+        const lv = d.levelups || [];
+        const gl = d.glory || [];
+        const lk = d.likes || [];
+        const gs = d.guests || [];
+        const eLv = document.getElementById("live-levelup");
+        if(eLv){
+            eLv.innerHTML = lv.length ? lv.slice(0,12).map(e => _liveRow(
+                `<span class="lt-tag">LV ${esc(e.from)}→${esc(e.to)}</span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(e.name || e.uid)}</span><span class="lt-meta">${_ago(e.ts)}</span>`
+            )).join("") : '<div class="lt-empty">Waiting for level up...</div>';
+        }
+        const eGl = document.getElementById("live-glory");
+        if(eGl){
+            eGl.innerHTML = gl.length ? gl.slice(0,12).map(e => _liveRow(
+                `<span class="lt-tag">GLORY</span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(e.text || ("+" + (e.gain||0)))}</span><span class="lt-meta">${_ago(e.ts)}</span>`
+            )).join("") : '<div class="lt-empty">Waiting for glory...</div>';
+        }
+        const eLk = document.getElementById("live-like");
+        if(eLk){
+            eLk.innerHTML = lk.length ? lk.slice(0,12).map(e => _liveRow(
+                `<span class="lt-tag" style="${e.ok ? "" : "background:rgba(248,113,113,.14);color:#f87171"}">${e.ok ? "LIKE" : "FAIL"}</span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(e.uid)} ${esc(e.region||"")}</span><span class="lt-meta">${_ago(e.ts)}</span>`
+            )).join("") : '<div class="lt-empty">No likes sent yet</div>';
+        }
+        const eGs = document.getElementById("live-guest");
+        if(eGs){
+            eGs.innerHTML = gs.length ? gs.slice(0,12).map(e => _liveRow(
+                `<span class="lt-tag">GUEST</span><span style="min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(e.text || (e.uid + " " + (e.region||"")))}</span><span class="lt-meta">${_ago(e.ts)}</span>`
+            )).join("") : '<div class="lt-empty">No guest accounts yet</div>';
+        }
+    }catch(e){}
+}
+function renderLikeRegions(regions){
+    const box = document.getElementById("lk-regions");
+    if(!box) return;
+    if(!regions || !regions.length){
+        box.innerHTML = '<div class="lt-empty">No guest accounts loaded yet — create a squad first.</div>';
+        return;
+    }
+    box.innerHTML = regions.map(r => `<span class="region-chip"><i class="rc-dot"></i>${esc(r.region)} <span class="rc-n">${r.accounts}</span></span>`).join("");
+}
+let _soloRows = [];
+let _soloSel = new Set();
+async function loadSoloAccounts(){
+    const reg = document.getElementById("solo-region")?.value || "BD";
+    const box = document.getElementById("solo-accts");
+    const pick = document.getElementById("solo-pick");
+    _soloSel = new Set();
+    if(box) box.innerHTML = '<div class="lt-empty">Loading...</div>';
+    try{
+        const r = await fetch("/api/solo/accounts?region=" + encodeURIComponent(reg));
+        const d = await r.json();
+        _soloRows = d.ok ? (d.accounts || []) : [];
+        if(pick){
+            pick.innerHTML = '<option value="">All accounts on this server</option>' + _soloRows.map(a =>
+                `<option value="${esc(a.uid)}">${esc(a.nickname || a.uid)} · Lv ${esc(a.level || 0)}</option>`).join("");
+        }
+        if(box){
+            box.innerHTML = _soloRows.length ? _soloRows.slice(0,60).map(a =>
+                `<span class="solo-acct" data-uid="${esc(a.uid)}" onclick="toggleSoloAcct(this)">${esc(a.nickname || a.uid)} · Lv${esc(a.level || 0)}</span>`).join("")
+                : '<div class="lt-empty">No accounts on this server yet.</div>';
+        }
+    }catch(e){
+        if(box) box.innerHTML = '<div class="lt-empty">Network error</div>';
+    }
+}
+function toggleSoloAcct(el){
+    const uid = el.getAttribute("data-uid");
+    if(_soloSel.has(uid)){ _soloSel.delete(uid); el.classList.remove("on"); }
+    else { _soloSel.add(uid); el.classList.add("on"); }
+}
+async function startSolo(){
+    const reg = document.getElementById("solo-region")?.value || "BD";
+    const pick = document.getElementById("solo-pick")?.value || "";
+    let uids = Array.from(_soloSel);
+    if(!uids.length && pick) uids = [pick];
+    const out = document.getElementById("solo-out");
+    if(out) out.innerText = "Starting solo level up...";
+    try{
+        const r = await fetch("/api/solo/start", {method:"POST", headers:{"Content-Type":"application/json"},
+            body: JSON.stringify({region: reg, uids})});
+        const d = await r.json();
+        if(out) out.innerText = d.ok ? `Started solo level up for ${d.started} account(s) on ${d.region}` : (d.error || "Failed");
+        toast(d.ok ? "Solo level up started" : (d.error || "Failed"), d.ok ? "success" : "error");
+    }catch(e){ if(out) out.innerText = "Network error"; }
 }
 
 function switchTab(name, btn){
@@ -1827,6 +2183,7 @@ function renderGuildCard(team, accs, logs, statsData){
             <button type="button" class="gc-pill-btn" onclick="togglePauseGuild('${sqKey}')"><i class="fa-solid ${isPaused ? "fa-play" : "fa-pause"}"></i>${isPaused ? "Resume" : "Pause"}</button>
             <button type="button" class="gc-pill-btn" onclick="showGuildDetails('${sqKey}')"><i class="fa-solid fa-sliders"></i>Details</button>
             <button type="button" class="gc-pill-btn emerald" onclick="showSquadInfo('${sqKey}','${escAttr(clanId)}')"><i class="fa-solid fa-id-card"></i>Squad</button>
+            <button type="button" class="gc-pill-btn gold" onclick="joinGuildClan('${sqKey}')"><i class="fa-solid fa-people-group"></i>Guild</button>
             <button type="button" class="gc-pill-btn del-ic" title="Delete Squad" onclick="deleteGuild('${sqKey}')"><i class="fa-solid fa-trash"></i></button>
         </div>
     </div>`;
@@ -1945,6 +2302,15 @@ function uiConfirm(opts){
     if(bg) bg.addEventListener("click", e => { if(e.target === bg) _closeUiConfirm(false); });
     document.addEventListener("keydown", e => { if(e.key === "Escape" && bg && bg.classList.contains("active")) _closeUiConfirm(false); });
 })();
+
+async function joinGuildClan(groupId){
+    try{
+        const r = await fetch("/api/clan/join_all", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({group_id: groupId})});
+        const d = await r.json();
+        toast(d.ok ? `Join request sent · ${d.restarted} bot(s)` : (d.error || "Failed"), d.ok ? "success" : "error");
+        loadBots();
+    }catch(e){ toast("Network error", "error"); }
+}
 
 async function restartGuild(groupId){
     const team = _findSquad(groupId);
@@ -2432,7 +2798,8 @@ document.addEventListener("visibilitychange", ()=>{
     if(document.visibilityState === "visible") loadBots();
 });
 
-loadMe().then(()=>{ loadBots(); checkNotices(); });
+loadMe().then(()=>{ loadBots(); checkNotices(); loadLiveFeed(); loadSoloAccounts(); });
+setInterval(()=>{ if(document.visibilityState === "visible") loadLiveFeed(); }, 5000);
 </script>
 </body>
 </html>

@@ -138,6 +138,63 @@ button,input,a{font:inherit}button{cursor:pointer}
 @media(max-width:940px){.guild-analytics,.content{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:768px){body{background-attachment:scroll}.stat::after,.live-pill i{animation:none}.overlay{backdrop-filter:none}}
 @media(max-width:540px){.wrap{padding:14px 12px 44px}.gi-nums{grid-template-columns:repeat(2,1fr)}.chart-kpis{grid-template-columns:1fr}.cbar-row{grid-template-columns:72px 1fr 68px}.log{grid-template-columns:50px 1fr;font-size:10.5px}}
+
+/* ================================================================
+   V7 · EMBER THEME (DIGINE palette: #09090b + #ff6a1a)
+   ================================================================ */
+:root{
+  --bg:#09090b; --panel:#111114; --panel2:#0c0c0f; --line:rgba(255,255,255,.07); --line2:rgba(255,255,255,.13);
+  --gold:#ff6a1a; --gold2:#ffb224; --cyan:#ff8a3d; --green:#34d399; --amber:#fbbf24; --red:#f87171;
+  --text:#fafafa; --dim:#a1a1aa; --muted:#71717a;
+  --ember:#ff6a1a; --ember2:#ffb224; --ember3:#ff3d2e;
+}
+html,body{
+  background-color:#09090b!important;
+  background-image:radial-gradient(1000px 500px at 50% -260px,rgba(255,106,26,.12),transparent 70%),
+                   radial-gradient(700px 420px at 92% 100%,rgba(255,178,36,.05),transparent 70%)!important;
+  background-attachment:fixed!important;
+  color:#fafafa!important;
+}
+body{font-family:Geist,Inter,ui-sans-serif,system-ui,sans-serif}
+.topbar{background:rgba(9,9,11,.88)!important;border-bottom:1px solid rgba(255,255,255,.07)!important}
+.logo{border-color:rgba(255,106,26,.35)!important;box-shadow:0 0 24px rgba(255,106,26,.18)!important}
+.brand{color:#fafafa!important}
+.panel,.stat,.account,.gi-card,.ckpi,.chart-svg-box{background:linear-gradient(180deg,#131316,#0e0e11)!important;border:1px solid rgba(255,255,255,.07)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.03)!important}
+.stat .value,.value.gold{color:#ffb224!important}
+.value.green{color:#34d399!important}
+.value.cyan{color:#ff8a3d!important}
+.btn{background:#18181b!important;border-color:rgba(255,255,255,.12)!important;color:#e4e4e7!important}
+.btn.primary{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 60%),linear-gradient(120deg,#ffb224,#ff6a1a 55%,#ff3d2e)!important;color:#1c0800!important;border:0!important;font-weight:800!important}
+.ftab{background:#0c0c0f!important;border-color:rgba(255,255,255,.1)!important;color:#a1a1aa!important}
+.ftab.active{background:rgba(255,106,26,.15)!important;border-color:rgba(255,106,26,.45)!important;color:#ffb224!important}
+.search{background:#0c0c0f!important;border-color:rgba(255,255,255,.13)!important;color:#fafafa!important}
+.pill{background:rgba(52,211,153,.1)!important;border-color:rgba(52,211,153,.3)!important;color:#34d399!important}
+.pill.match{background:rgba(255,106,26,.12)!important;border-color:rgba(255,106,26,.35)!important;color:#ff8a3d!important}
+.pill.warn{background:rgba(251,191,36,.12)!important;border-color:rgba(251,191,36,.32)!important;color:#fbbf24!important}
+.live-pill{background:rgba(52,211,153,.1)!important;border-color:rgba(52,211,153,.3)!important;color:#34d399!important}
+.dialog{background:#131316!important;border-color:rgba(255,255,255,.1)!important}
+.field input{background:#0c0c0f!important;border-color:rgba(255,255,255,.13)!important;color:#fafafa!important}
+@media(max-width:640px){
+  .wrap{padding:12px!important}
+  .grid{grid-template-columns:1fr 1fr!important}
+  .panel{padding:13px!important;border-radius:16px!important}
+  .guild-analytics{grid-template-columns:1fr!important}
+}
+
+
+.live-strip{margin-bottom:16px}
+.live-cols{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.lc-box{background:#0c0c0f;border:1px solid rgba(255,255,255,.08);border-radius:13px;padding:11px;min-width:0}
+.lc-h{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#a1a1aa;margin-bottom:8px}
+.lc-h i{color:#ff8a3d}
+.lc-list{display:flex;flex-direction:column;gap:5px;max-height:130px;overflow:auto}
+.lc-row{display:flex;align-items:center;gap:6px;font-size:11px;color:#e4e4e7;min-width:0}
+.lc-row b{color:#ffb224;font-weight:700}
+.lc-row .lc-t{color:#71717a;font:600 10px/1.2 "Geist Mono",monospace;margin-left:auto;flex-shrink:0}
+.lc-empty{font-size:11px;color:#52525b}
+@media(max-width:900px){.live-cols{grid-template-columns:1fr 1fr!important}}
+@media(max-width:560px){.live-cols{grid-template-columns:1fr!important}}
+
 </style>
 </head>
 <body>
@@ -184,6 +241,19 @@ button,input,a{font:inherit}button{cursor:pointer}
       <div id="glory-chart-panel">
         <div class="empty">Collecting clan baseline &amp; weekly glory curve…</div>
       </div>
+    </div>
+  </section>
+
+  <section class="panel live-strip" id="live-strip">
+    <div class="panel-head">
+      <h2><i class="fa-solid fa-tower-broadcast"></i>Live Feed</h2>
+      <span class="live-pill"><i></i>LIVE</span>
+    </div>
+    <div class="live-cols">
+      <div class="lc-box"><div class="lc-h"><i class="fa-solid fa-arrow-trend-up"></i>Live Level Up</div><div class="lc-list" id="lv-levelup"><div class="lc-empty">Waiting...</div></div></div>
+      <div class="lc-box"><div class="lc-h"><i class="fa-solid fa-trophy"></i>Live Glory</div><div class="lc-list" id="lv-glory"><div class="lc-empty">Waiting...</div></div></div>
+      <div class="lc-box"><div class="lc-h"><i class="fa-solid fa-heart"></i>Live Like Send</div><div class="lc-list" id="lv-like"><div class="lc-empty">No likes yet</div></div></div>
+      <div class="lc-box"><div class="lc-h"><i class="fa-solid fa-user-plus"></i>Live Guest Accounts</div><div class="lc-list" id="lv-guest"><div class="lc-empty">No guests yet</div></div></div>
     </div>
   </section>
 
@@ -255,6 +325,23 @@ let _indexLoading = false;
 
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));}
 function toast(msg,type="success"){const n=document.createElement("div");n.className="toast "+type;n.textContent=msg;$("toasts").appendChild(n);setTimeout(()=>n.remove(),3200);}
+function _lcAgo(ts){const d=Math.max(0,Math.floor(Date.now()/1000-(ts||0)));return d<60?d+"s":(d<3600?Math.floor(d/60)+"m":Math.floor(d/3600)+"h");}
+async function loadLiveStrip(){
+  try{
+    const r = await fetch("/api/live/feed");
+    const d = await r.json();
+    if(!d.ok) return;
+    const put = (id, rows, fmt, empty) => {
+      const el = document.getElementById(id);
+      if(!el) return;
+      el.innerHTML = rows && rows.length ? rows.slice(0,10).map(e => `<div class="lc-row">${fmt(e)}<span class="lc-t">${_lcAgo(e.ts)}</span></div>`).join("") : `<div class="lc-empty">${empty}</div>`;
+    };
+    put("lv-levelup", d.levelups, e => `<b>LV ${esc(e.from)}→${esc(e.to)}</b><span style="min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(e.name||e.uid)}</span>`, "Waiting...");
+    put("lv-glory", d.glory, e => `<span style="min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(e.text||("+"+(e.gain||0)))}</span>`, "Waiting...");
+    put("lv-like", d.likes, e => `<b>${e.ok?"LIKE":"FAIL"}</b><span style="min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(e.uid)} ${esc(e.region||"")}</span>`, "No likes yet");
+    put("lv-guest", d.guests, e => `<span style="min-width:0;overflow:hidden;text-overflow:ellipsis">${esc(e.text||((e.uid||"")+" "+(e.region||"")))}</span>`, "No guests yet");
+  }catch(e){}
+}
 async function request(url,options={}){const r=await fetch(url,options);let d;try{d=await r.json()}catch{throw Error("Unreadable server response")};if(!r.ok)throw Error(d.error||"Request failed");return d;}
 
 function getAccountGuildInfo(a){
@@ -617,6 +704,8 @@ $("account-form").onsubmit = async e => {
 load();
 setInterval(()=>{ if(document.visibilityState === "visible") load(); }, 2500);
 document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState === "visible") load(); });
+loadLiveStrip();
+setInterval(()=>{ if(document.visibilityState==='visible') loadLiveStrip(); }, 5000);
 </script>
 </body>
 </html>

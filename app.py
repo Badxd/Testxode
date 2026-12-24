@@ -75,6 +75,7 @@ import infoClan_pb2
 from message_ids import MESSAGE_ID_TO_NAME
 from guest_generator import AccountGenerator, build_login_and_data_payloads, REGIONAL_IPS, canonical_region, registration_lang
 import autolike_web
+import account_store
 
 # ==================== CONFIGURATION ====================
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -231,6 +232,12 @@ class BotState:
         self.paused: set = set()
         self.on_match_complete_cb = None
 
+    def push_live(self, kind: str, data: dict):
+        try:
+            _push_live(kind, data or {})
+        except Exception:
+            pass
+
     def log(self, msg: str, level: str = "info"):
         try:
             t = datetime.now().strftime("%H:%M:%S")
@@ -333,6 +340,7 @@ class BotState:
                     except Exception:
                         pass
                     print_success(msg)
+                    _push_live("levelup", {"uid": acc_id, "name": name, "from": old_lv, "to": int(level), "region": str(a.get("region") or ""), "text": msg})
             a["updated_at"] = time.time()
 
     def increment_match(self, uid):
@@ -431,6 +439,7 @@ async def add_glory(n: int = 1) -> int:
     new_val = cur + n
     _save_glory(new_val)
     bot_state.log(f"[GLORY] Updated: {cur} -> {new_val} (+{n})", "success")
+    _push_live("glory", {"total": new_val, "gain": n, "text": f"Glory +{n} (total {new_val})"})
     return new_val
 
 
@@ -538,6 +547,87 @@ def create_site_notice(title: str, message: str) -> dict:
     notices.append(item)
     save_notices(notices)
     return item
+
+
+# ==================== LIVE FEED (level up / glory / like / guest) ====================
+_LIVE_EVENTS: List[Dict[str, Any]] = []
+
+
+def _push_live(kind: str, data: Dict[str, Any]) -> None:
+    try:
+        item = {"kind": str(kind), "ts": time.time()}
+        if isinstance(data, dict):
+            item.update(data)
+        _LIVE_EVENTS.append(item)
+        if len(_LIVE_EVENTS) > 600:
+            del _LIVE_EVENTS[:-600]
+    except Exception:
+        pass
+
+
+def _live_log_events() -> List[Dict[str, Any]]:
+    """Pull level-up / glory / guest / like lines out of the activity log."""
+    out: List[Dict[str, Any]] = []
+    lv_re = re.compile(r"\[LEVEL UP\]\s*Lv\.(\d+)\s*->\s*Lv\.(\d+).*?ID:\s*(\d+)(?:.*?Name:\s*(.+))?$")
+    for lg in list(bot_state.logs)[-300:]:
+        try:
+            msg = str(lg.get("message") or "")
+            ts = float(lg.get("t") or 0)
+            m = lv_re.search(msg)
+            if m:
+                out.append({"kind": "levelup", "ts": ts, "from": int(m.group(1)), "to": int(m.group(2)),
+                            "uid": m.group(3), "name": (m.group(4) or "").strip()})
+                continue
+            if msg.startswith("[GLORY]"):
+                out.append({"kind": "glory", "ts": ts, "text": msg})
+            elif "[POOL]" in msg or "created:" in msg or "Created:" in msg:
+                out.append({"kind": "guest", "ts": ts, "text": msg})
+            elif "[CLAN]" in msg:
+                out.append({"kind": "clan", "ts": ts, "text": msg})
+        except Exception:
+            continue
+    return out
+
+
+def _live_like_events() -> List[Dict[str, Any]]:
+    try:
+        data = autolike_web.store.load_data()
+        rows = data.get("like_log") or []
+        out = []
+        for r in rows[:60]:
+            out.append({
+                "kind": "like",
+                "ts": float(r.get("time") or 0),
+                "uid": str(r.get("uid") or ""),
+                "region": str(r.get("region") or ""),
+                "ok": bool(r.get("ok")),
+                "given": int(r.get("given") or 0),
+                "nickname": str(r.get("nickname") or ""),
+                "source": str(r.get("source") or ""),
+            })
+        return out
+    except Exception:
+        return []
+
+
+async def api_live_feed(request):
+    evs = list(_LIVE_EVENTS) + _live_log_events() + _live_like_events()
+    evs.sort(key=lambda e: float(e.get("ts") or 0), reverse=True)
+    buckets: Dict[str, List[Dict[str, Any]]] = {"levelup": [], "glory": [], "like": [], "guest": [], "clan": []}
+    for e in evs:
+        k = str(e.get("kind") or "")
+        if k in buckets and len(buckets[k]) < 25:
+            buckets[k].append(e)
+    return aiohttp.web.json_response({
+        "ok": True,
+        "ts": time.time(),
+        "levelups": buckets["levelup"],
+        "glory": buckets["glory"],
+        "likes": buckets["like"],
+        "guests": buckets["guest"],
+        "clans": buckets["clan"],
+        "counts": {k: len(v) for k, v in buckets.items()},
+    })
 
 
 def _hash_password(pw: str) -> str:
@@ -2241,7 +2331,7 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
         accounts = []
         for i in range(count):
             got = None
-            for attempt in range(1, 4):
+            for attempt in range(1, 5):
                 if attempt > 1:
                     _prog(f"[RETRY] Account {i+1}/{count} attempt {attempt}...")
                 try:
@@ -2256,7 +2346,7 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
                                 callback=_prog
                             )
                         ),
-                        timeout=180.0,
+                        timeout=95.0,
                     )
                 except asyncio.TimeoutError:
                     _prog(f"[WARN] Account {i+1}/{count} timed out, retrying...")
@@ -2268,18 +2358,22 @@ async def create_four_accounts(region: str, clan_id: str, count: int = 4, passwo
                 if batch and batch[0].get("uid") and (batch[0].get("jwt_token") or batch[0].get("token")):
                     got = batch[0]
                     break
-                await asyncio.sleep(2.0)
+                await asyncio.sleep(1.0)
 
             if got:
                 accounts.append(got)
                 bot_state.create_meta["done"] = len(accounts)
                 bot_state.create_meta["stage_text"] = f"Generating accounts · {len(accounts)} of {count}"
                 _prog(f"[OK] Account {i+1}/{count} created: {got.get('name')} | UID: {got.get('uid')}")
+                try:
+                    _push_live("guest", {"uid": str(got.get("uid")), "name": str(got.get("name") or ""), "region": region, "action": "created"})
+                except Exception:
+                    pass
             else:
                 _prog(f"[WARN] Account {i+1}/{count} generation failed after retries.")
 
             if i < count - 1:
-                await asyncio.sleep(4.0)
+                await asyncio.sleep(1.2)
 
         if not accounts:
             _prog("[ERR] Account generation failed. Please try again.")
@@ -3898,6 +3992,159 @@ async def api_admin_history(request):
 
 
 # ==================== WEB APPLICATION INITIALIZATION ====================
+# ==================== SOLO LEVEL UP (one ID at a time · all servers) ====================
+SOLO_REGIONS = ["BD", "IND", "ID", "ME", "PK", "VN", "TH", "BR", "US", "SAC", "NA", "RU", "SG", "LK", "TW", "EU"]
+
+
+def _collect_region_accounts(region: str) -> List[Dict[str, Any]]:
+    """Every known account for one region: squad files + txt pool + live workers."""
+    reg = str(region or "BD").upper()
+    out: Dict[str, Dict[str, Any]] = {}
+    for t in load_all_team_files():
+        if str(t.get("region") or "BD").upper() != reg:
+            continue
+        for a in t.get("accounts", []):
+            uid = str(a.get("uid") or "").strip()
+            pwd = str(a.get("password") or "").strip()
+            if not uid or not pwd:
+                continue
+            out[uid] = {
+                "uid": uid, "password": pwd,
+                "account_id": str(a.get("account_id") or uid),
+                "nickname": str(a.get("nickname") or a.get("name") or ""),
+                "region": reg,
+            }
+    try:
+        for a in account_store.list_accounts(reg):
+            uid = str(a.get("uid") or "").strip()
+            if uid and uid not in out:
+                out[uid] = {"uid": uid, "password": str(a.get("password") or ""),
+                            "account_id": uid, "nickname": "", "region": reg}
+    except Exception:
+        pass
+    for a in list(bot_state.accounts.values()):
+        if str(a.get("region") or "").upper() != reg:
+            continue
+        uid = str(a.get("auth_uid") or a.get("uid") or "")
+        pwd = str(a.get("auth_password") or a.get("password") or "")
+        if uid and pwd and uid not in out:
+            out[uid] = {"uid": uid, "password": pwd, "account_id": str(a.get("account_id") or uid),
+                        "nickname": str(a.get("nickname") or ""), "region": reg}
+    rows = []
+    for uid, row in out.items():
+        live = bot_state.get_account(uid) or bot_state.get_account(row.get("account_id") or uid) or {}
+        row["nickname"] = str(live.get("nickname") or row.get("nickname") or "")
+        row["level"] = int(live.get("level") or 0)
+        row["status"] = str(live.get("status") or "")
+        rows.append(row)
+    rows.sort(key=lambda r: (str(r.get("nickname") or r.get("uid"))))
+    return rows
+
+
+async def api_solo_accounts(request):
+    reg = str(request.query.get("region") or "BD").upper()
+    rows = _collect_region_accounts(reg)
+    return aiohttp.web.json_response({
+        "ok": True, "region": reg, "count": len(rows),
+        "regions": SOLO_REGIONS,
+        "accounts": [{"uid": r["uid"], "nickname": r.get("nickname", ""), "level": r.get("level", 0),
+                      "status": r.get("status", "")} for r in rows],
+    })
+
+
+async def api_solo_start(request):
+    try:
+        s = _current_user(request)
+        if not s:
+            return aiohttp.web.json_response({"ok": False, "error": "Not logged in"})
+        try:
+            body = await request.json()
+        except Exception:
+            body = {}
+        reg = str(body.get("region") or "BD").upper()
+        clan_id = str(body.get("clan_id") or "").strip()
+        uids = body.get("uids") or []
+        if isinstance(uids, str):
+            uids = [x.strip() for x in uids.split(",") if x.strip()]
+        rows = _collect_region_accounts(reg)
+        by_uid = {r["uid"]: r for r in rows}
+        if uids:
+            targets = [by_uid[u] for u in uids if u in by_uid]
+        else:
+            targets = rows[:50]
+        if not targets:
+            return aiohttp.web.json_response({"ok": False, "error": f"No accounts found for region {reg}"})
+        started = []
+        for r in targets:
+            uid = str(r["uid"])
+            pwd = str(r.get("password") or "")
+            if not pwd:
+                continue
+            gid = f"solo_{uid}"
+            try:
+                br_engine.set_group_solo(gid, True)
+                br_engine.set_group_expected_bots(gid, 1)
+            except Exception:
+                pass
+            old = bot_state.account_workers.get(uid)
+            if old and not old.done():
+                try:
+                    old.cancel()
+                except Exception:
+                    pass
+            task = asyncio.create_task(br_engine.account_loop_guest(
+                uid, pwd, region_override=reg, clan_override=(clan_id or None), group_id=gid
+            ))
+            bot_state.account_workers[uid] = task
+            started.append(uid)
+            _push_live("guest", {"uid": uid, "region": reg, "action": "solo-levelup", "text": f"[SOLO] {uid} solo level-up started ({reg})"})
+        bot_state.log(f"[SOLO] Solo level-up started for {len(started)} account(s) · region {reg}", "info")
+        return aiohttp.web.json_response({"ok": True, "region": reg, "started": len(started), "uids": started})
+    except Exception as e:
+        return aiohttp.web.json_response({"ok": False, "error": str(e)})
+
+
+async def api_clan_join_all(request):
+    """Force every account of a squad to (re)join its guild."""
+    try:
+        try:
+            body = await request.json()
+        except Exception:
+            body = {}
+        group_id = str(body.get("group_id") or "").strip()
+        clan_id = str(body.get("clan_id") or "").strip()
+        teams = []
+        for t in load_all_team_files():
+            tgid = str(t.get("group_id") or t.get("clan_id") or "")
+            tcid = str(t.get("clan_id") or "")
+            if (group_id and tgid == group_id) or (not group_id and clan_id and tcid == clan_id):
+                teams.append(t)
+        if not teams:
+            return aiohttp.web.json_response({"ok": False, "error": "Squad not found"})
+        state_path = os.path.join(CURRENT_DIR, "clan_state.json")
+        cleared = 0
+        try:
+            if os.path.exists(state_path):
+                with open(state_path, "r", encoding="utf-8") as f:
+                    st = json.load(f)
+                if isinstance(st, dict):
+                    st = {k: v for k, v in st.items() if str(v) != str(clan_id)}
+                elif isinstance(st, list):
+                    uids = {str(a.get("uid")) for t in teams for a in t.get("accounts", [])}
+                    st = [u for u in st if str(u) not in uids]
+                cleared = 1
+                with open(state_path, "w", encoding="utf-8") as f:
+                    json.dump(st, f)
+        except Exception:
+            pass
+        affected = 0
+        for t in teams:
+            affected += _restart_team_accounts(t)
+        return aiohttp.web.json_response({"ok": True, "restarted": affected, "cleared": cleared})
+    except Exception as e:
+        return aiohttp.web.json_response({"ok": False, "error": str(e)})
+
+
 def create_web_app() -> aiohttp.web.Application:
     app = aiohttp.web.Application()
 
@@ -3908,6 +4155,7 @@ def create_web_app() -> aiohttp.web.Application:
         create_notice=create_site_notice,
         load_users=load_users,
         save_users=save_users,
+        push_live=_push_live,
     )
     autolike_web.add_routes(app)
 
@@ -3974,6 +4222,10 @@ def create_web_app() -> aiohttp.web.Application:
     app.router.add_post("/api/admin/settings", api_admin_settings)
     app.router.add_post("/api/admin/bulk", api_admin_bulk_action)
     app.router.add_get("/api/admin/logs", api_admin_logs)
+    app.router.add_get("/api/live/feed", api_live_feed)
+    app.router.add_get("/api/solo/accounts", api_solo_accounts)
+    app.router.add_post("/api/solo/start", api_solo_start)
+    app.router.add_post("/api/clan/join_all", api_clan_join_all)
 
     return app
 

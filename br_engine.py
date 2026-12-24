@@ -753,6 +753,13 @@ def set_group_expected_bots(group_id: Optional[str], count: int):
     ts = _get_team_state(group_id)
     ts['expected_bots'] = max(1, min(4, int(count or 4)))
 
+
+def set_group_solo(group_id: Optional[str], solo: bool = True):
+    """Solo mode: this group's accounts play BR matches one-by-one (no squad)."""
+    ts = _get_team_state(group_id)
+    ts['solo'] = bool(solo)
+    return ts
+
 def reset_team_search_state(group_id: Optional[str]=None):
     ts = _get_team_state(group_id)
     ts['consecutive_search_timeouts'] = 0
@@ -5020,7 +5027,7 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
             conn_team_active = {'flag': True}
             _req_bots = _resolve_req_bots(ts)
             _req_sz = _resolve_req_team_size(ts)
-            _use_squad = TEAM_MODE and _req_sz > 1
+            _use_squad = TEAM_MODE and _req_sz > 1 and not ts.get('solo')
             try:
                 if bot_state.is_paused(uid_str) or ts.get('search_stopped'):
                     try:
@@ -5094,6 +5101,12 @@ async def functional_battle_royale(addrs, starter_packet, account_region, client
                                 print_success(f'[LEVEL UP] Lv.{current_level} -> Lv.{ll} | EXP: {_lv_exp} | ID: {uid_str} | Name: {_lv_name}')
                                 try:
                                     bot_state.log(f'[LEVEL UP] Lv.{current_level} -> Lv.{ll} | EXP: {_lv_exp} | ID: {uid_str} | Name: {_lv_name}', 'success')
+                                except Exception:
+                                    pass
+                                try:
+                                    _pl = getattr(bot_state, 'push_live', None)
+                                    if _pl:
+                                        _pl('levelup', {'uid': uid_str, 'name': _lv_name, 'from': current_level, 'to': ll, 'region': str(account_region or '')})
                                 except Exception:
                                     pass
                             else:
@@ -5913,20 +5926,24 @@ async def run_account_worker(ad, label, group_id=None, clan_id=None):
         if (AUTO_JOIN_CLAN or bool(clan_id)) and _target_clan:
             _auid = str(ad.get('auth_uid') or acc_id)
             with _clan_file_lock:
-                _done = set()
+                _done = {}
                 if os.path.exists(CLAN_STATE_FILE):
                     try:
                         with open(CLAN_STATE_FILE, 'r', encoding='utf-8') as _cf:
-                            _done = set(json.load(_cf))
+                            _raw_done = json.load(_cf)
+                        if isinstance(_raw_done, dict):
+                            _done = {str(k): str(v) for k, v in _raw_done.items()}
+                        elif isinstance(_raw_done, list):
+                            _done = {str(u): str(_target_clan) for u in _raw_done}
                     except Exception:
-                        _done = set()
-            if _auid in _done:
-                print_info(f'[CLAN] {_auid} already in clan (saved) - skip')
+                        _done = {}
+            if str(_done.get(_auid)) == str(_target_clan):
+                print_info(f'[CLAN] {_auid} already in clan {_target_clan} (saved) - skip')
             else:
                 _okj = False
-                for _ct in range(2):
+                for _ct in range(3):
                     try:
-                        await asyncio.sleep(0.3 if _ct == 0 else 8.0)
+                        await asyncio.sleep(0.3 if _ct == 0 else (6.0 if _ct == 1 else 15.0))
                         _okj, _errj = await join_clan(ad['token'], _target_clan, region_hint=reg, server_url=ad.get('server_url'), release_version=ad.get('release_version'))
                         if _okj:
                             break
@@ -5940,19 +5957,26 @@ async def run_account_worker(ad, label, group_id=None, clan_id=None):
                         print_warning(f'[CLAN] {_ce}')
                 if _okj:
                     with _clan_file_lock:
-                        _done2 = set()
+                        _done2 = {}
                         if os.path.exists(CLAN_STATE_FILE):
                             try:
                                 with open(CLAN_STATE_FILE, 'r', encoding='utf-8') as _cf:
-                                    _done2 = set(json.load(_cf))
+                                    _raw2 = json.load(_cf)
+                                if isinstance(_raw2, dict):
+                                    _done2 = {str(k): str(v) for k, v in _raw2.items()}
+                                elif isinstance(_raw2, list):
+                                    _done2 = {str(u): str(_target_clan) for u in _raw2}
                             except Exception:
-                                _done2 = set()
-                        _done2.add(_auid)
+                                _done2 = {}
+                        _done2[str(_auid)] = str(_target_clan)
                         try:
                             with open(CLAN_STATE_FILE, 'w', encoding='utf-8') as _cf:
-                                json.dump(sorted(_done2), _cf)
+                                json.dump(_done2, _cf)
                         except Exception:
                             pass
+                    print_success(f'[CLAN] {_auid} joined guild {_target_clan}')
+                else:
+                    print_warning(f'[CLAN] {_auid} could not join guild {_target_clan} - will retry on next reconnect')
         tcp_online = await build_tcp_startup_packet(ad['account_id'], ad['token'], ad['server_time'], ad['aes_ak'], ad['iv_i'], region=reg, typ='OnLine')
         tcp_chat = await build_tcp_startup_packet(ad['account_id'], ad['token'], ad['server_time'], ad['aes_ak'], ad['iv_i'], region=reg, typ='ChaT')
         if USER_GAME_UID:

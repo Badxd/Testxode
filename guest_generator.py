@@ -155,6 +155,37 @@ def _msdk_ua_for_region(region: str) -> str:
     return f"GarenaMSDK/4.0.44(samsung SM-E135F;Android 14;{lang};{cc};app 1.135.3 2019121489;)"
 
 
+_REG_UA_EXTRA = [
+    "GarenaMSDK/4.0.44(samsung SM-A155F;Android 14;{lang};{cc};app 1.135.3 2019121489;)",
+    "GarenaMSDK/4.0.44(Xiaomi 23108RN04Y;Android 14;{lang};{cc};app 1.135.3 2019121489;)",
+    "GarenaMSDK/4.0.44(OPPO CPH2577;Android 14;{lang};{cc};app 1.135.3 2019121489;)",
+    "GarenaMSDK/4.0.44(vivo V2312;Android 14;{lang};{cc};app 1.135.3 2019121489;)",
+]
+
+
+def _rotate_ua(region: str) -> str:
+    """Rotate user-agent between attempts so a rate-limited fingerprint does not stick."""
+    global _REG_UA_IDX
+    reg = canonical_region(region)
+    cc_map = {
+        "BD": "BD", "IND": "IN", "PK": "PK", "ME": "SA", "SG": "SG", "ID": "ID",
+        "VN": "VN", "TH": "TH", "TW": "TW", "LK": "LK", "BR": "BR",
+        "NA": "US", "US": "US", "SAC": "AR", "EUROPE": "DE", "CIS": "RU", "RU": "RU",
+    }
+    lang = registration_lang(reg)
+    cc = cc_map.get(reg, "US")
+    base = _msdk_ua_for_region(reg)
+    try:
+        with _REG_LOCK:
+            _REG_UA_IDX += 1
+            idx = _REG_UA_IDX % (len(_REG_UA_EXTRA) + 1)
+    except Exception:
+        idx = 0
+    if idx == 0:
+        return base
+    return _REG_UA_EXTRA[idx - 1].format(lang=lang, cc=cc)
+
+
 FIELD_22 = bytes.fromhex(
     "474752450101010074020000a1c032da9739fca9d42675b36ae2d8bb1eb62363db9e9aacf5e31b69bba429f196af2a8d"
     "07fc613241718f7b614109fa3ad737f74ed07d8102719606abe4a08b9535b4edebc820f32a71b5ec6c13691b95ff26dc"
@@ -190,8 +221,9 @@ def _rel_candidates(release_v: str, host: str = "default") -> List[str]:
 
 _REG_LOCK = threading.Lock()
 _LAST_REG_AT = 0.0
-_REG_MIN_GAP = 4.6
+_REG_MIN_GAP = 1.4
 _REG_COOLDOWN_UNTIL = 0.0
+_REG_UA_IDX = 0
 
 
 def now_str() -> str:
@@ -513,7 +545,7 @@ class GarenaClient:
             hdrs["Authorization"] = f"Bearer {auth_token}"
         return hdrs
 
-    def register_account(self, password: str, gop_url: str, app_version: str, retries: int = 3, status_cb=None, region: str = "BD") -> Optional[int]:
+    def register_account(self, password: str, gop_url: str, app_version: str, retries: int = 4, status_cb=None, region: str = "BD") -> Optional[int]:
         """Fresh requests.post (no persistent session, timeout 25s)."""
         global _LAST_REG_AT, _REG_COOLDOWN_UNTIL
         url = Config.URL_GUEST_REGISTER
@@ -543,7 +575,7 @@ class GarenaClient:
                 "Accept-Encoding": "gzip",
                 "Connection": "Keep-Alive",
                 "Content-Type": "application/json; charset=utf-8",
-                "User-Agent": _msdk_ua_for_region(region),
+                "User-Agent": _rotate_ua(region),
                 "Authorization": f"Signature {sig}",
             }
             try:
@@ -559,14 +591,15 @@ class GarenaClient:
                 elif resp.status_code == 429 or "too_many_requests" in resp.text:
                     ra = resp.headers.get("Retry-After")
                     try:
-                        wait_s = max(6.0, min(60.0, float(ra))) if ra else min(22.0, 6.0 * (att + 1))
+                        wait_s = max(1.5, min(15.0, float(ra))) if ra else min(8.0, 1.5 * (att + 1))
                     except Exception:
-                        wait_s = 8.0 * (att + 1)
+                        wait_s = min(8.0, 1.5 * (att + 1))
+                    wait_s = wait_s + random.uniform(0.2, 1.2)
                     with _REG_LOCK:
                         _REG_COOLDOWN_UNTIL = max(_REG_COOLDOWN_UNTIL, time.time() + wait_s)
                     self.last_error = f"429 error_too_many_requests (cooldown {wait_s:.0f}s)"
                     if status_cb:
-                        status_cb(f"[429 RATE LIMIT] Garena temporary limit, backing off {wait_s:.0f}s...")
+                        status_cb(f"[429 RATE LIMIT] Garena temporary limit, backing off {wait_s:.1f}s...")
                     time.sleep(wait_s)
                     continue
                 else:

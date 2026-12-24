@@ -282,6 +282,38 @@ button.adm-sm.danger{background:rgba(248,113,113,.1)!important;border-color:rgba
   .eng-grid{grid-template-columns:1fr}
   *{transition-duration:.1s!important}
 }
+
+/* ================================================================
+   V7 · EMBER THEME (DIGINE palette: #09090b + #ff6a1a)
+   ================================================================ */
+:root{
+  --bg:#09090b; --card:#111114; --line:rgba(255,255,255,.07); --line2:rgba(255,255,255,.13);
+  --gold:#ff6a1a; --gold2:#ffb224; --violet:#ff8a3d; --pink:#ff3d2e; --green:#34d399; --red:#f87171;
+  --text:#fafafa; --dim:#a1a1aa; --muted:#71717a;
+}
+html,body{
+  background-color:#09090b!important;
+  background-image:radial-gradient(1000px 500px at 50% -260px,rgba(255,106,26,.12),transparent 70%)!important;
+  color:#fafafa!important;
+}
+body::before{background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(255,106,26,.1),transparent 55%),radial-gradient(ellipse 70% 50% at 80% 100%,rgba(255,61,46,.05),transparent 55%)!important}
+.topbar{background:#0c0c0f!important;border-color:rgba(255,255,255,.08)!important}
+.tb-ic,.lg-ic{background:linear-gradient(140deg,#ffb224,#ff6a1a 55%,#ff3d2e)!important;box-shadow:0 0 28px rgba(255,106,26,.4)!important}
+.card,.stat-box,.row{background:linear-gradient(180deg,#131316,#0e0e11)!important;border-color:rgba(255,255,255,.07)!important}
+.btn{background:#18181b!important;border-color:rgba(255,255,255,.12)!important;color:#e4e4e7!important}
+.btn-gold{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 60%),linear-gradient(120deg,#ffb224,#ff6a1a 55%,#ff3d2e)!important;color:#1c0800!important;border:0!important;font-weight:800!important}
+.btn-violet{background:rgba(255,106,26,.16)!important;border:1px solid rgba(255,106,26,.45)!important;color:#ffb224!important}
+.field input,.field textarea{background:#0c0c0f!important;border-color:rgba(255,255,255,.13)!important;color:#fafafa!important}
+.info{background:rgba(255,106,26,.08)!important;border-color:rgba(255,106,26,.25)!important;color:#ffc78a!important}
+.lg-field input{background:#0c0c0f!important;border-color:rgba(255,255,255,.13)!important}
+.lg-btn{background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,0) 60%),linear-gradient(120deg,#ffb224,#ff6a1a 55%,#ff3d2e)!important;color:#1c0800!important;border:0!important}
+.admin-nav button.active{color:#ffb224!important;border-color:rgba(255,106,26,.45)!important;background:rgba(255,106,26,.12)!important}
+@media(max-width:640px){
+  .grid{grid-template-columns:1fr!important}
+  .card-head{flex-wrap:wrap;gap:8px}
+  .topbar{padding:10px 12px!important}
+}
+
 </style>
 </head>
 <body>

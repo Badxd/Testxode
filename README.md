@@ -1,10 +1,7 @@
-# Bad GLORY V5 — BR Rank Glory Web System + AutoLike (merged FflikeBd)
+# Bad GLORY V7 — BR Rank Glory Web System + AutoLike (V6 fixed)
 
-Combined build:
-- Bad GLORY V5 squad/glory automation (aiohttp web panel, BR match play untouched)
-- FflikeBd AutoLike system merged **into the website** (no Telegram bot)
-- Guest accounts created by the squad builder are pushed into the AutoLike account pool
-  and now show up on the website Accounts page
+Built on V6 (Bad GLORY V5 squad/glory automation + FflikeBd AutoLike merged into the website).
+V7 = V6 with the fixes and additions below — nothing removed.
 
 ## Run
 
@@ -33,65 +30,59 @@ DAILY_LIKE_TIME=05:00
 LOG_LEVEL=INFO
 ```
 
-## What was added (FflikeBd -> website)
+## What changed in V7
 
-Backend modules: `like_engine.py`, `account_store.py`, `guest_addon.py`, `bot_store.py`,
-`config.py`, `autolike_web.py` (aiohttp routes + daily auto-like scheduler).
+### 1. Guest account creation (was stuck on 429 / very slow)
+- 429 backoff is now short and jittered (was 6s → 12s → 18s → 22s per try).
+- User-Agent rotates on every attempt so a rate-limited fingerprint does not stick.
+- Register retries 4x, per-account timeout 95s (was 180s), 4 attempts per slot.
+- Gap between created accounts 1.2s (was 4s).
 
-Every Telegram-bot command now has a website equivalent:
+### 2. Guild / clan auto-join fixed
+- `clan_state.json` now stores `uid -> clan_id` instead of a flat uid list, so an
+  account that was in an old guild is no longer skipped forever.
+- Join is retried 3x (0.3s / 6s / 15s) and logs `[CLAN] ... joined guild` or
+  `... will retry on next reconnect`.
+- New **Guild** button on every guild card → `POST /api/clan/join_all` re-sends the
+  join request for every bot in that squad.
 
-| Bot command | Website |
-|---|---|
-| /like | Dashboard + Admin -> Auto Like -> Send Likes (`POST /api/like/send`) |
-| /check | Check Player (`GET /api/like/check`) |
-| /mylike, /myuids | Dashboard -> Auto Like (`GET /api/like/my`) |
-| /autolike | Dashboard / Admin -> add auto-like UID (`POST /api/like/autolike/add`) |
-| /pauseuid /resumeuid /extend /removeuid /resetlikes | Auto-like list buttons (`POST /api/like/autolike/action`) |
-| /accs /addacc /accfile /gen | Admin -> Auto Like -> Account Pool |
-| /stats | Admin -> Auto Like stats strip |
-| /status /allstats | Admin -> Auto Like overview |
-| /settime /setlimit /setmessage /setjoin /removejoin | Admin -> Auto Like -> Settings |
-| /runnow | Admin -> Run Daily Job Now |
-| /reset /checkapi | Reset Cache / Send Likes |
-| /ownerbroadcast | Admin notice (site-wide popup) |
-| /backup /restore | Admin -> Backup Data / Restore |
+### 3. Solo Level Up — one ID at a time, all servers
+- New card **Solo Level Up · All Servers** on the dashboard.
+- Servers: BD, IND, ID, ME, PK, VN, TH, BR, US, SAC, NA, RU, SG, LK, TW, EU.
+- Pick a server → its accounts load → start solo (single BR match, no squad).
+- API: `GET /api/solo/accounts?region=BD`, `POST /api/solo/start {region, uids}`.
+- Engine: `br_engine.set_group_solo(group_id, True)` — `_use_squad` is disabled for
+  that group, so every account plays and levels up on its own.
 
-### AutoLike HTTP endpoints
+### 4. Like / servers online per region
+- `GET /api/like/stats` now returns `regions` — only the servers that actually have
+  guest accounts loaded (BD / IND / US families), with account counts.
+- Dashboard → Like tab shows **Like Servers Online** chips (only loaded servers).
+- Accounts tab shows region chips with counts for the loaded accounts.
 
-User (logged in):
-- `GET  /api/like/stats`
-- `GET  /api/like/check?uid=&region=`
-- `POST /api/like/send` `{uid, region}`
-- `GET  /api/like/my`
-- `POST /api/like/autolike/add` `{uid, region, days}`
-- `POST /api/like/autolike/action` `{key|uid, action}`
-- `GET  /api/like/all_accounts`
+### 5. Live panels (dashboard + live console)
+- `GET /api/live/feed` returns: `levelups`, `glory`, `likes`, `guests`, `clans`.
+- Dashboard home: **Live Activity** card — Live Level Up / Live Glory / Live Like Send /
+  Live Guest Accounts (auto refresh every 5s).
+- `/index` live console: **Live Feed** strip with the same four streams.
 
-Admin (admin session):
-- `GET  /api/admin/like/overview`
-- `GET|POST /api/admin/like/settings`
-- `POST /api/admin/like/autolike/add` `{uid, region, days, owner}`
-- `POST /api/admin/like/autolike/action`
-- `POST /api/admin/like/run`
-- `GET  /api/admin/like/logs`
-- `GET  /api/admin/like/accounts?region=`
-- `POST /api/admin/like/accounts/add | upload | remove`
-- `GET  /api/admin/like/accounts/download?region=`
-- `POST /api/admin/like/guest` + `GET /api/admin/like/guest/status`
-- `POST /api/admin/like/tokens | reset`
-- `GET  /api/admin/like/backup` + `POST /api/admin/like/restore`
-- `POST /api/admin/like/broadcast`
+### 6. UI — DIGINE theme
+- Palette from `COPY WEBSITE DIGINE`: background `#09090b`, surface `#111114`,
+  border `rgba(255,255,255,.07)`, accent `#ff6a1a` / `#ffb224` / `#ff3d2e`,
+  Geist font, 14–18px radii, ember gradient primary buttons.
+- All 4 pages re-skinned: login, dashboard, live console, admin panel.
+- Mobile fixed: single-column forms, 2-col stat grids, safe-area nav, no horizontal
+  overflow, compact topbar.
+- Names kept: **Bad GLORY** / **Bad Like**.
 
-## Account storage
+### 7. users.json
+- Removed the duplicate junk entry (`bad`, the 999999999999999983222660 credits clone).
+- Kept `admin` (admin panel) and `jxe` (your account with guild history).
 
-- AutoLike account pool: `accounts/account_BD.txt`, `account_IND.txt`, `account_US.txt`
-  (`uid:password` per line; regions map BD/ME/PK/RU/ID -> BD, IND -> IND, BR/US/SAC/NA -> US)
-- Squad builder: `teams/group_*.json` — every created guest account is also added to the pool
-  and listed on Dashboard -> Accounts (and Admin -> Account Pool)
-- AutoLike data/settings/auto-like UIDs/logs: `data/bot_data.json`
+## Existing features (unchanged)
 
-## Notes
-
-- BR match play engine (`br_engine.py`) is unchanged. Level-up log lines now include
-  `ID` and `Name`: `[LEVEL UP] Lv.X -> Lv.Y | EXP: ... | ID: ... | Name: ...`
-- Telegram bot from FflikeBd is intentionally not included; all its features live in the web UI.
+- Squad builder (`br_engine.py` BR match engine untouched apart from the solo flag)
+- AutoLike: like_engine / account_store / guest_addon / bot_store / autolike_web
+- Account storage: `accounts/account_BD.txt`, `account_IND.txt`, `account_US.txt`
+- Squad files: `teams/group_*.json`
+- AutoLike data: `data/bot_data.json`

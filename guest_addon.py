@@ -97,6 +97,13 @@ def generate(
     if not entries:
         payload["error"] = "no account created — Garena register/grant/major-login failed (retry, or region blocked)"
     LAST_RUN.update(payload)
+    try:
+        import autolike_web
+        if entries:
+            autolike_web._push_live("guest", {"region": region, "count": len(entries), "action": "generated",
+                                              "text": f"[GUEST] +{len(entries)} {region} guest account(s)"})
+    except Exception:
+        pass
     return payload
 
 
