@@ -1,88 +1,55 @@
-# Bad GLORY V7 — BR Rank Glory Web System + AutoLike (V6 fixed)
+# FF Level
 
-Built on V6 (Bad GLORY V5 squad/glory automation + FflikeBd AutoLike merged into the website).
-V7 = V6 with the fixes and additions below — nothing removed.
+Free Fire level-up bot with a selling website: landing page, user panel (plans, account slots, live EXP and level progress) and admin panel (users, plans, orders, license keys). Data is stored in MongoDB.
 
-## Run
+- **Bot + API:** Python (`Main.py`, `dashboard_server.py`, aiohttp)
+- **Website:** Angular 22 + TypeScript + Zone.js + Tailwind CSS 4, with light and dark mode (source in `frontend/`)
+
+The built website is committed in `static/app/`, so the server and Render don't need Node.js.
+
+## Run locally
 
 ```bash
 pip install -r requirements.txt
-python3 app.py
 ```
 
-Default port: `PORT` env (default `20000`).
-
-- User portal:      http://localhost:20000/
-- Dashboard:        http://localhost:20000/dashboard
-- Live console:     http://localhost:20000/index
-- Admin panel:      http://localhost:20000/admin-panel   (default admin password: `Bad`)
-
-Optional `.env` in the project root (all values are optional):
+Create a `.env` file next to `Main.py`:
 
 ```
-PORT=20000
-ADMIN_PASSWORD=Bad
-OB_VERSION=OB56
-GAME_VERSION=1.135.3
-GAME_VERSION_CODE=2019121489
-JWT_API_URL=https://all-in-one-jwt.vercel.app/api/token
-DAILY_LIKE_TIME=05:00
-LOG_LEVEL=INFO
+MONGO_URI=mongodb+srv://USER:PASSWORD@your-cluster.mongodb.net/
+MONGO_DB=fflevel
+BANNER_API_PASSWORD=your-profileboard-api-key   # optional: in-game profile banners
 ```
 
-## What changed in V7
+```bash
+python Main.py
+```
 
-### 1. Guest account creation (was stuck on 429 / very slow)
-- 429 backoff is now short and jittered (was 6s → 12s → 18s → 22s per try).
-- User-Agent rotates on every attempt so a rate-limited fingerprint does not stick.
-- Register retries 4x, per-account timeout 95s (was 180s), 4 attempts per slot.
-- Gap between created accounts 1.2s (was 4s).
+Open http://localhost:20335 — admin panel at `/admin`, user panel at `/panel`.
+On a fresh database an admin account is created and its password is printed in the console (and saved to `ADMIN_LOGIN.txt`).
 
-### 2. Guild / clan auto-join fixed
-- `clan_state.json` now stores `uid -> clan_id` instead of a flat uid list, so an
-  account that was in an old guild is no longer skipped forever.
-- Join is retried 3x (0.3s / 6s / 15s) and logs `[CLAN] ... joined guild` or
-  `... will retry on next reconnect`.
-- New **Guild** button on every guild card → `POST /api/clan/join_all` re-sends the
-  join request for every bot in that squad.
+## Changing the website
 
-### 3. Solo Level Up — one ID at a time, all servers
-- New card **Solo Level Up · All Servers** on the dashboard.
-- Servers: BD, IND, ID, ME, PK, VN, TH, BR, US, SAC, NA, RU, SG, LK, TW, EU.
-- Pick a server → its accounts load → start solo (single BR match, no squad).
-- API: `GET /api/solo/accounts?region=BD`, `POST /api/solo/start {region, uids}`.
-- Engine: `br_engine.set_group_solo(group_id, True)` — `_use_squad` is disabled for
-  that group, so every account plays and levels up on its own.
+Needs Node.js 20+.
 
-### 4. Like / servers online per region
-- `GET /api/like/stats` now returns `regions` — only the servers that actually have
-  guest accounts loaded (BD / IND / US families), with account counts.
-- Dashboard → Like tab shows **Like Servers Online** chips (only loaded servers).
-- Accounts tab shows region chips with counts for the loaded accounts.
+```bash
+cd frontend
+npm install
+npm start          # dev server on http://localhost:4200, API calls go to the Python server on :20335
+npm run build      # writes the production build to ../static/app
+```
 
-### 5. Live panels (dashboard + live console)
-- `GET /api/live/feed` returns: `levelups`, `glory`, `likes`, `guests`, `clans`.
-- Dashboard home: **Live Activity** card — Live Level Up / Live Glory / Live Like Send /
-  Live Guest Accounts (auto refresh every 5s).
-- `/index` live console: **Live Feed** strip with the same four streams.
+Commit `static/app/` after building; the Python server serves it for `/`, `/login`, `/register`, `/panel/*` and `/admin/*` (restart it to pick up a new build).
 
-### 6. UI — DIGINE theme
-- Palette from `COPY WEBSITE DIGINE`: background `#09090b`, surface `#111114`,
-  border `rgba(255,255,255,.07)`, accent `#ff6a1a` / `#ffb224` / `#ff3d2e`,
-  Geist font, 14–18px radii, ember gradient primary buttons.
-- All 4 pages re-skinned: login, dashboard, live console, admin panel.
-- Mobile fixed: single-column forms, 2-col stat grids, safe-area nav, no horizontal
-  overflow, compact topbar.
-- Names kept: **Bad GLORY** / **Bad Like**.
+## Deploy on Render
 
-### 7. users.json
-- Removed the duplicate junk entry (`bad`, the 999999999999999983222660 credits clone).
-- Kept `admin` (admin panel) and `jxe` (your account with guild history).
+1. In MongoDB Atlas → **Security → Network Access**, allow `0.0.0.0/0` (Render's outbound IPs change).
+2. On Render: **New → Blueprint**, pick this repository. Render reads `render.yaml`.
+3. When asked, set **MONGO_URI** to your Atlas connection string.
+4. Deploy. The site is served on the Render URL; the bot runs in the same process.
 
-## Existing features (unchanged)
+The `starter` plan is used because the free plan sleeps after 15 minutes without web traffic, which would stop the bot.
 
-- Squad builder (`br_engine.py` BR match engine untouched apart from the solo flag)
-- AutoLike: like_engine / account_store / guest_addon / bot_store / autolike_web
-- Account storage: `accounts/account_BD.txt`, `account_IND.txt`, `account_US.txt`
-- Squad files: `teams/group_*.json`
-- AutoLike data: `data/bot_data.json`
+## Files that are never committed
+
+`.env`, `accounts.json`, `token_cache.json`, `devices.json`, `panel.db`, `ADMIN_LOGIN.txt` — they contain passwords, game logins or tokens. On first start the app imports them into MongoDB if they exist.
