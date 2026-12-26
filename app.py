@@ -3995,6 +3995,138 @@ async def api_admin_history(request):
 # ==================== SOLO LEVEL UP (one ID at a time · all servers) ====================
 SOLO_REGIONS = ["BD", "IND", "ID", "ME", "PK", "VN", "TH", "BR", "US", "SAC", "NA", "RU", "SG", "LK", "TW", "EU"]
 
+# Solo level-up sessions: input guest ID -> start level / match info / progress
+_SOLO_SESSIONS: Dict[str, Dict[str, Any]] = {}
+
+
+def _solo_find_id(uid: str):
+    """Look for a guest ID in every server pool. Returns (row, region) or (None, None)."""
+    key = str(uid or "").strip()
+    if not key:
+        return None, None
+    for reg in SOLO_REGIONS:
+        try:
+            for r in _collect_region_accounts(reg):
+                if str(r.get("uid") or "") == key or str(r.get("account_id") or "") == key:
+                    return r, reg
+        except Exception:
+            continue
+    return None, None
+
+
+def _solo_levelup_events(uids) -> List[Dict[str, Any]]:
+    watch = {str(u) for u in uids if str(u or "")}
+    if not watch:
+        return []
+    out, seen = [], set()
+    for e in list(_LIVE_EVENTS) + _live_log_events():
+        if str(e.get("kind") or "") != "levelup":
+            continue
+        if str(e.get("uid") or "") not in watch:
+            continue
+        k = (round(float(e.get("ts") or 0), 2), e.get("uid"), e.get("from"), e.get("to"))
+        if k in seen:
+            continue
+        seen.add(k)
+        try:
+            out.append({"uid": str(e.get("uid") or ""), "name": str(e.get("name") or ""),
+                        "from": int(e.get("from") or 0), "to": int(e.get("to") or 0),
+                        "ts": float(e.get("ts") or 0)})
+        except Exception:
+            continue
+    out.sort(key=lambda x: x["ts"])
+    return out
+
+
+def _solo_status_row(sess: Dict[str, Any]) -> Dict[str, Any]:
+    input_uid = str(sess.get("input_uid") or "")
+    login_uid = str(sess.get("login_uid") or input_uid)
+    sess_acc_id = str(sess.get("account_id") or "")
+    acc = (bot_state.get_account(login_uid) or bot_state.get_account(input_uid)
+           or bot_state.get_account(sess_acc_id) or {})
+    acc_id = str(acc.get("uid") or sess_acc_id or login_uid)
+    if acc_id and acc_id != sess_acc_id:
+        try:
+            sess["account_id"] = acc_id
+        except Exception:
+            pass
+    watch = {input_uid, login_uid, sess_acc_id, acc_id, str(acc.get("auth_uid") or "")}
+    evs = _solo_levelup_events(watch)
+    started_at = float(sess.get("started_at") or 0)
+    new_evs = [e for e in evs if float(e.get("ts") or 0) >= started_at - 1.0]
+    cur_lv = int(acc.get("level") or 0)
+    start_lv = int(sess.get("start_level") or 0)
+    if not start_lv:
+        start_lv = int(new_evs[0]["from"]) if new_evs else cur_lv
+        if start_lv and not new_evs:
+            try:
+                sess["start_level"] = start_lv
+            except Exception:
+                pass
+    gained = sum(max(0, int(e["to"]) - int(e["from"])) for e in new_evs)
+    if cur_lv and start_lv and cur_lv > start_lv:
+        gained = max(gained, cur_lv - start_lv)
+    task = (bot_state.account_workers.get(login_uid) or bot_state.account_workers.get(input_uid)
+            or bot_state.account_workers.get(acc_id))
+    running = bool(task and not task.done())
+    status = str(acc.get("status") or "")
+    if not status:
+        status = "CONNECTING" if running else "STOPPED"
+    last_log = ""
+    try:
+        for lg in reversed(list(bot_state.logs)[-150:]):
+            m = str(lg.get("message") or "")
+            if (login_uid and login_uid in m) or (acc_id and acc_id in m) or (input_uid and input_uid in m):
+                last_log = m
+                break
+    except Exception:
+        pass
+    return {
+        "uid": input_uid,
+        "login_uid": login_uid,
+        "region": str(sess.get("region") or ""),
+        "matched": bool(sess.get("matched")) or bool(acc) or bool(login_uid != input_uid),
+        "matched_by": str(sess.get("matched_by") or ""),
+        "matched_region": str(sess.get("matched_region") or ""),
+        "account_id": acc_id,
+        "nickname": str(acc.get("nickname") or sess.get("nickname") or ""),
+        "level": cur_lv,
+        "start_level": start_lv,
+        "levels_gained": gained,
+        "levelup_count": len(new_evs),
+        "levelup_events": new_evs[-12:],
+        "matches": int(acc.get("matches") or acc.get("matches_played") or 0),
+        "status": status,
+        "running": running,
+        "last_log": last_log,
+        "started_at": started_at,
+        "updated_at": float(acc.get("updated_at") or 0),
+    }
+
+
+async def api_solo_status(request):
+    try:
+        s = _current_user(request)
+        if not s:
+            return aiohttp.web.json_response({"ok": False, "error": "Not logged in"})
+        want = str(request.query.get("uid") or "").strip()
+        rows = []
+        for uid, sess in list(_SOLO_SESSIONS.items()):
+            if want and uid != want:
+                continue
+            try:
+                rows.append(_solo_status_row(sess))
+            except Exception:
+                continue
+        rows.sort(key=lambda r: float(r.get("started_at") or 0), reverse=True)
+        total_levels = sum(int(r.get("levels_gained") or 0) for r in rows)
+        return aiohttp.web.json_response({
+            "ok": True, "count": len(rows),
+            "total_levels_gained": total_levels, "sessions": rows,
+        })
+    except Exception as e:
+        return aiohttp.web.json_response({"ok": False, "error": str(e)})
+
 
 def _collect_region_accounts(region: str) -> List[Dict[str, Any]]:
     """Every known account for one region: squad files + txt pool + live workers."""
@@ -4073,11 +4205,41 @@ async def api_solo_start(request):
         if manual_uid:
             if not manual_pwd:
                 return aiohttp.web.json_response({"ok": False, "error": "Password required"})
-            base = dict(by_uid.get(manual_uid) or {"uid": manual_uid, "account_id": manual_uid, "nickname": ""})
-            base["uid"] = manual_uid
+            requested_reg = reg
+            hit_row, hit_reg = (by_uid.get(manual_uid), reg) if manual_uid in by_uid else (None, None)
+            if not hit_row:
+                hit_row, hit_reg = _solo_find_id(manual_uid)
+                if hit_row and hit_reg:
+                    reg = hit_reg
+                    rows = _collect_region_accounts(reg)
+                    by_uid = {r["uid"]: r for r in rows}
+            # input may be the guest login ID or the in-game account ID — never overwrite the real login ID
+            login_uid = str((hit_row or {}).get("uid") or manual_uid)
+            account_id = str((hit_row or {}).get("account_id") or manual_uid)
+            matched_by = ""
+            if hit_row:
+                matched_by = "login_id" if str(hit_row.get("uid") or "") == manual_uid else "account_id"
+            base = dict(hit_row or {"uid": login_uid, "account_id": account_id, "nickname": ""})
+            base["uid"] = login_uid
+            base["account_id"] = account_id
             base["password"] = manual_pwd
             base["region"] = reg
             targets = [base]
+            live_acc = (bot_state.get_account(login_uid) or bot_state.get_account(account_id) or {})
+            start_lv = int(live_acc.get("level") or base.get("level") or 0)
+            _SOLO_SESSIONS[manual_uid] = {
+                "input_uid": manual_uid,
+                "login_uid": login_uid,
+                "region": reg,
+                "requested_region": requested_reg,
+                "matched": bool(hit_row) or login_uid != manual_uid,
+                "matched_by": matched_by,
+                "matched_region": hit_reg or "",
+                "account_id": str(live_acc.get("uid") or account_id),
+                "nickname": str(live_acc.get("nickname") or base.get("nickname") or ""),
+                "start_level": start_lv,
+                "started_at": time.time(),
+            }
         elif uids:
             targets = [by_uid[u] for u in uids if u in by_uid]
         else:
@@ -4107,9 +4269,37 @@ async def api_solo_start(request):
             ))
             bot_state.account_workers[uid] = task
             started.append(uid)
+            try:
+                if uid not in _SOLO_SESSIONS:
+                    _SOLO_SESSIONS[uid] = {
+                        "input_uid": uid, "login_uid": uid, "region": reg,
+                        "requested_region": reg, "matched": True, "matched_by": "login_id",
+                        "matched_region": reg,
+                        "account_id": str(r.get("account_id") or uid),
+                        "nickname": str(r.get("nickname") or ""),
+                        "start_level": int(r.get("level") or 0),
+                        "started_at": time.time(),
+                    }
+            except Exception:
+                pass
             _push_live("guest", {"uid": uid, "region": reg, "action": "solo-levelup", "text": f"[SOLO] {uid} solo level-up started ({reg})"})
         bot_state.log(f"[SOLO] Solo level-up started for {len(started)} account(s) · region {reg}", "info")
-        return aiohttp.web.json_response({"ok": True, "region": reg, "started": len(started), "uids": started})
+        resp = {"ok": True, "region": reg, "started": len(started), "uids": started}
+        if manual_uid:
+            sess = _SOLO_SESSIONS.get(manual_uid) or {}
+            resp.update({
+                "uid": str(sess.get("login_uid") or manual_uid),
+                "input_uid": manual_uid,
+                "login_uid": str(sess.get("login_uid") or manual_uid),
+                "matched": bool(sess.get("matched")),
+                "matched_by": str(sess.get("matched_by") or ""),
+                "matched_region": str(sess.get("matched_region") or ""),
+                "requested_region": str(sess.get("requested_region") or reg),
+                "matched_account_id": str(sess.get("account_id") or manual_uid),
+                "nickname": str(sess.get("nickname") or ""),
+                "start_level": int(sess.get("start_level") or 0),
+            })
+        return aiohttp.web.json_response(resp)
     except Exception as e:
         return aiohttp.web.json_response({"ok": False, "error": str(e)})
 
@@ -4234,6 +4424,7 @@ def create_web_app() -> aiohttp.web.Application:
     app.router.add_get("/api/admin/logs", api_admin_logs)
     app.router.add_get("/api/live/feed", api_live_feed)
     app.router.add_get("/api/solo/accounts", api_solo_accounts)
+    app.router.add_get("/api/solo/status", api_solo_status)
     app.router.add_post("/api/solo/start", api_solo_start)
     app.router.add_post("/api/clan/join_all", api_clan_join_all)
 
